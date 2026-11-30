@@ -58,7 +58,12 @@ export async function showErrorMsg(msg) {
     const el = document.createElement("div");
     el.className =
         "alert alert-warning alert-dismissible fade show ms-memberspace-flash";
-    el.innerHTML = `${msg}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+    el.append(document.createTextNode(String(msg ?? "")));
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "btn-close";
+    closeButton.setAttribute("data-bs-dismiss", "alert");
+    el.append(closeButton);
     document.body.prepend(el);
     setTimeout(() => el.remove(), 5000);
 }
