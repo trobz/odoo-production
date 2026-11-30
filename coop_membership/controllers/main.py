@@ -115,7 +115,6 @@ class WebsiteRegisterMeeting(http.Controller):
         type="http",
         auth="public",
         methods=["POST"],
-        csrf=False,
         website=True,
     )
     def subscribe_discovery_meeting(self, **post):

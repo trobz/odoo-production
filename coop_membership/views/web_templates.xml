@@ -277,6 +277,12 @@
                             <t t-call="coop_membership.register_event_selector" />
                             <t t-call="coop_membership.register_recaptcha" />
                             <t t-call="coop_membership.register_submit_button" />
+
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                t-att-value="request.csrf_token()"
+                            />
                         </form>
                     </div>
                 </div>
@@ -717,6 +723,12 @@
                             <t t-call="coop_membership.register_event_selector" />
                             <t t-call="coop_membership.register_recaptcha" />
                             <t t-call="coop_membership.register_submit_button" />
+
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                t-att-value="request.csrf_token()"
+                            />
                         </form>
                     </div>
                 </div>
