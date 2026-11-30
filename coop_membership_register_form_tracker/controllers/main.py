@@ -33,8 +33,14 @@ class WebsiteRegisterMeetingTracker(WebsiteRegisterMeeting):
             sids.append(int(post.get(k)))
         # Check other source
         if post.get("other_source"):
+            REGISTER_USER_ID = int(
+                request.env["ir.config_parameter"].sudo().get_param("register_user_id")
+            )
+            user = request.env["res.users"].sudo().browse(REGISTER_USER_ID)
             source = (
-                request.env["utm.source"].sudo().create({"name": post["other_source"]})
+                request.env["utm.source"]
+                .with_user(user)
+                .create({"name": post["other_source"]})
             )
             sids.append(source.id)
         return sids
