@@ -9,6 +9,7 @@ This module enhances the Sales Analysis (Sale Statistics) report with improved f
    - Total price (including taxes)
    - Subtotal (before taxes)
    - Record count
+4. **Vendor Grouping**: Adds a Vendor group-by option based on the first vendor configured on each product
 
 **Use Cases**:
 

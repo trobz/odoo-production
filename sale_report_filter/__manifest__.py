@@ -6,7 +6,7 @@
     "website": "https://github.com/AwesomeFoodCoops/odoo-production",
     "license": "LGPL-3",
     "depends": [
-        "sale",
+        "pos_sale",
     ],
     "data": [
         "view/sales.xml",

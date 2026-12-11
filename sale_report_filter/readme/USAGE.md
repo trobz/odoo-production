@@ -39,4 +39,10 @@ The Sales Analysis report supports multiple views:
 - **Graph**: Visual charts of sales data
 - **List**: Detailed line-by-line view
 
+**Grouping by Vendor**:
+
+1. In the Sales Analysis report, open **Group By**
+2. Select **Vendor**
+3. The report groups lines by the first vendor configured on each product
+
 **Note**: The Today filter uses UTC timezone conversion to accurately display sales for the current calendar day based on your timezone settings.

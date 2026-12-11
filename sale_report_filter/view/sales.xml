@@ -4,6 +4,16 @@
         <field name="model">sale.report</field>
         <field name="inherit_id" ref="sale.view_order_product_search" />
         <field name="arch" type="xml">
+            <field name="product_tmpl_id" position="after">
+                <field name="seller_id" />
+            </field>
+            <filter name="Customer" position="after">
+                <filter
+                    string="Vendor"
+                    name="Vendor"
+                    context="{'group_by':'seller_id'}"
+                />
+            </filter>
             <filter name="filter_order_date" position="after">
                 <separator />
                 <filter
@@ -17,6 +27,15 @@
                     domain="[('date','&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0)).to_utc()), ('date','&lt;=', datetime.datetime.combine(context_today(), datetime.time(23,59,59)).to_utc())]"
                 />
             </filter>
+        </field>
+    </record>
+    <record id="sale_report_view_tree_inherit" model="ir.ui.view">
+        <field name="model">sale.report</field>
+        <field name="inherit_id" ref="sale.sale_report_view_tree" />
+        <field name="arch" type="xml">
+            <field name="product_id" position="after">
+                <field name="seller_id" />
+            </field>
         </field>
     </record>
     <record id="sale.action_order_report_all" model="ir.actions.act_window">
