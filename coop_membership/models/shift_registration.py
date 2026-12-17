@@ -368,7 +368,7 @@ class ShiftRegistration(models.Model):
                         counter_vals
                     )
 
-                shift_reg.adjust_qty_on_holiday(vals_state)
+                shift_reg._adjust_qty_on_holiday(vals_state)
 
                 # Update point quantity of counter events when SET TO
                 # UNCONFIRMED
@@ -468,7 +468,7 @@ class ShiftRegistration(models.Model):
                 volant_point = float(credit_config.credited_make_ups)
         return volant_point
 
-    def adjust_qty_on_holiday(self, vals):  # noqa: C901
+    def _adjust_qty_on_holiday(self, vals):  # noqa: C901
         """
         This method balance point qty for attendess that's on holiday
         flowwing the rule:
@@ -540,7 +540,7 @@ class ShiftRegistration(models.Model):
                 )
         return True
 
-    def balance_point_qty_ftop_shift(self, holiday_id, current_point, state):
+    def _balance_point_qty_ftop_shift(self, holiday_id, current_point, state):
         self.ensure_one()
         point_counter_env = self.env["shift.counter.event"]
         point = 0

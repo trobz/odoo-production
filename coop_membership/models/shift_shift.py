@@ -165,12 +165,12 @@ class ShiftShift(models.Model):
 
                     if single_holiday and single_holiday.state == "done":
                         holiday_id = single_holiday.id
-                        registration.balance_point_qty_ftop_shift(
+                        registration._balance_point_qty_ftop_shift(
                             holiday_id, current_point, shift.state_in_holiday
                         )
                     elif long_holiday and long_holiday.state == "done":
                         holiday_id = long_holiday.id
-                        registration.balance_point_qty_ftop_shift(
+                        registration._balance_point_qty_ftop_shift(
                             holiday_id, current_point, long_holiday.make_up_type
                         )
                     if current_point >= 1:
