@@ -75,29 +75,28 @@ class ShiftRegistration(models.Model):
                 )
             )
         current_partner = self.env.user.partner_id
-        if src_registration_id:
-            src_reg = self.browse(src_registration_id)
-            if src_reg.partner_id != current_partner:
-                raise UserError(
-                    self.env._(
-                        "You can only create proposals for your own shift"
-                        " registrations."
-                    )
-                )
+        # The source is the registration (or free shift) picked on the market,
+        # usually another member's; the destination is the current member's
+        # own registration that they give away in exchange (see do_proposal).
         des_reg = self.browse(des_registration_id)
-        if des_reg.partner_id == current_partner:
+        if des_reg.partner_id != current_partner:
             raise UserError(
-                self.env._(
-                    "You cannot create a proposal with your own registration"
-                    " as destination."
-                )
+                self.env._("You can only exchange your own shift registrations.")
             )
         if des_reg.exchange_state != "in_progress":
             raise UserError(
-                self.env._(
-                    "The destination shift registration is not available for exchange."
-                )
+                self.env._("Your shift registration is not available for exchange.")
             )
+        if src_registration_id:
+            # Portal users cannot read other members' registrations
+            src_reg = self.sudo().browse(src_registration_id)
+            if not src_reg.exists() or src_reg.exchange_state != "in_progress":
+                raise UserError(
+                    self.env._(
+                        "The selected shift registration is not available"
+                        " for exchange."
+                    )
+                )
         proposal = self.env["proposal"].create(
             {
                 "src_shift_id": src_shift_id,
@@ -220,14 +219,16 @@ class ShiftRegistration(models.Model):
         if src_shift_id:
             src_shift = self.env["shift.shift"].browse(src_shift_id)
         if not src_shift and src_registration_id:
-            src_registration = self.env["shift.registration"].browse(
-                src_registration_id
+            # One of the registrations belongs to another member, which portal
+            # users cannot read: only the shift dates are returned to them.
+            src_registration = (
+                self.env["shift.registration"].sudo().browse(src_registration_id)
             )
             if src_registration:
                 src_shift = src_registration.shift_id
         if des_registration_id:
-            des_registration = self.env["shift.registration"].browse(
-                des_registration_id
+            des_registration = (
+                self.env["shift.registration"].sudo().browse(des_registration_id)
             )
             if des_registration:
                 dest_shift = des_registration.shift_id

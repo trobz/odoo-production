@@ -1362,7 +1362,7 @@ msgstr ""
 #. module: coop_memberspace
 #. odoo-python
 #: code:addons/coop_memberspace/models/shift_registration.py:0
-msgid "The destination shift registration is not available for exchange."
+msgid "The selected shift registration is not available for exchange."
 msgstr ""
 
 #. module: coop_memberspace
@@ -1566,7 +1566,7 @@ msgstr ""
 #. module: coop_memberspace
 #. odoo-python
 #: code:addons/coop_memberspace/models/shift_registration.py:0
-msgid "You can only create proposals for your own shift registrations."
+msgid "You can only exchange your own shift registrations."
 msgstr ""
 
 #. module: coop_memberspace
@@ -1586,8 +1586,7 @@ msgstr ""
 #. module: coop_memberspace
 #. odoo-python
 #: code:addons/coop_memberspace/models/shift_registration.py:0
-msgid ""
-"You cannot create a proposal with your own registration as destination."
+msgid "Your shift registration is not available for exchange."
 msgstr ""
 
 #. module: coop_memberspace

@@ -161,8 +161,17 @@ export default publicWidget.registry.exchange_shift = publicWidget.Widget.extend
                     });
                     bsModal("modal_confirm_exchange_shift")?.hide();
                     window.location.reload();
-                } catch {
-                    bsModal("modal_confirm_exchange_shift")?.hide();
+                } catch (error) {
+                    // RPCError carries the server exception text in data.message;
+                    // other errors (e.g. ConnectionLostError) only have message.
+                    const msg =
+                        error?.data?.message ||
+                        error?.message ||
+                        "An error occurred, please try again.";
+                    // Use .text() so the server message is never parsed as HTML
+                    const span = $("<span class='text-danger'/>").text(msg);
+                    $(".modal_confirm_shift_body").empty().append(span);
+                    $(".create-proposal").addClass("d-none");
                 } finally {
                     $(btn).prop("disabled", false);
                 }

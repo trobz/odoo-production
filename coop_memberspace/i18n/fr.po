@@ -1509,8 +1509,8 @@ msgstr "Équipe"
 #. module: coop_memberspace
 #. odoo-python
 #: code:addons/coop_memberspace/models/shift_registration.py:0
-msgid "The destination shift registration is not available for exchange."
-msgstr "L'inscription au créneau de destination n'est pas disponible pour l'échange."
+msgid "The selected shift registration is not available for exchange."
+msgstr "Le créneau sélectionné n'est pas disponible pour l'échange."
 
 #. module: coop_memberspace
 #: model:ir.model.fields,help:coop_memberspace.field_memberspace_alias__alias_id
@@ -1735,8 +1735,8 @@ msgstr "Vous ne pouvez annuler que vos propres inscriptions aux créneaux."
 #. module: coop_memberspace
 #. odoo-python
 #: code:addons/coop_memberspace/models/shift_registration.py:0
-msgid "You can only create proposals for your own shift registrations."
-msgstr "Vous ne pouvez créer des propositions que pour vos propres inscriptions aux créneaux."
+msgid "You can only exchange your own shift registrations."
+msgstr "Vous ne pouvez échanger que vos propres inscriptions aux créneaux."
 
 #. module: coop_memberspace
 #. odoo-python
@@ -1762,10 +1762,8 @@ msgstr ""
 #. module: coop_memberspace
 #. odoo-python
 #: code:addons/coop_memberspace/models/shift_registration.py:0
-msgid ""
-"You cannot create a proposal with your own registration as destination."
-msgstr ""
-"Vous ne pouvez pas créer une proposition avec votre propre inscription comme destination."
+msgid "Your shift registration is not available for exchange."
+msgstr "Votre inscription au créneau n'est pas disponible pour l'échange."
 
 #. module: coop_memberspace
 #. odoo-python
