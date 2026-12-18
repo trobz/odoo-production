@@ -12,15 +12,15 @@
         <field name="groups" eval="[(4, ref('coop_memberspace.group_memberspace'))]" />
     </record>
 
-    <!-- Restrict shift registration write/create to the current member's own records -->
-    <!-- Portal members can only read their own registrations and leaves. Pages that
-         need data about other members (exchange market, team...) read it with sudo
-         and expose only the required fields. -->
+    <!-- Portal members can only read, write and create their own registrations,
+         and only read their own leaves. Pages that need data about other members
+         (exchange market, team...) read it with sudo and expose only the required
+         fields. -->
     <record id="member_space_own_shift_registration" model="ir.rule">
-        <field name="name">MemberSpace Read Own Shift Registrations</field>
+        <field name="name">MemberSpace Own Shift Registrations</field>
         <field name="model_id" ref="coop_memberspace.model_shift_registration" />
         <field name="domain_force">[('partner_id', '=', user.partner_id.id)]</field>
-        <field eval="0" name="perm_read" />
+        <field eval="1" name="perm_read" />
         <field eval="1" name="perm_write" />
         <field eval="1" name="perm_create" />
         <field eval="0" name="perm_unlink" />
