@@ -210,3 +210,110 @@ class TestResUsersRoleLinePrivilege(common.TransactionCase):
                     "user_id": self.target_user.id,
                 }
             )
+
+
+class TestResUsersAdminProtection(common.TransactionCase):
+    """A Foodcoop Administration user must not become, or take over, an admin."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.group_system = cls.env.ref("base.group_system")
+        cls.group_erp_manager = cls.env.ref("base.group_erp_manager")
+        cls.functional_admin_group = cls.env.ref("foodcoop_module.functional_admin")
+        cls.fa_user = cls.env["res.users"].create(
+            {
+                "name": "Test FA Protection",
+                "login": "test_fa_protection@test.com",
+                "groups_id": [
+                    (
+                        6,
+                        0,
+                        (
+                            cls.functional_admin_group
+                            | cls.env.ref("base.group_partner_manager")
+                        ).ids,
+                    )
+                ],
+            }
+        )
+        cls.admin_user = cls.env.ref("base.user_admin")
+        cls.erp_manager_user = cls.env["res.users"].create(
+            {
+                "name": "Test Access Rights Manager",
+                "login": "test_erp_manager@test.com",
+                "groups_id": [(6, 0, cls.group_erp_manager.ids)],
+            }
+        )
+        cls.staff_user = cls.env["res.users"].create(
+            {
+                "name": "Test Staff User",
+                "login": "test_staff_protection@test.com",
+                "groups_id": [(6, 0, cls.env.ref("base.group_user").ids)],
+            }
+        )
+        cls.Users = cls.env["res.users"].with_user(cls.fa_user)
+
+    def test_cannot_change_admin_credentials(self):
+        for user in (self.admin_user, self.erp_manager_user):
+            for vals in ({"password": "hijacked-pwd"}, {"login": "hijacked"}):
+                with self.assertRaises(AccessError):
+                    user.with_user(self.fa_user).write(vals)
+
+    def test_cannot_delete_or_reset_admin(self):
+        with self.assertRaises(AccessError):
+            self.admin_user.with_user(self.fa_user).unlink()
+        with self.assertRaises(AccessError):
+            self.admin_user.with_user(self.fa_user).action_reset_password()
+
+    def test_cannot_grant_restricted_group_on_write(self):
+        for group in (
+            self.group_system,
+            self.group_erp_manager,
+            self.functional_admin_group,
+        ):
+            with self.assertRaises(AccessError):
+                self.staff_user.with_user(self.fa_user).write(
+                    {"groups_id": [(4, group.id)]}
+                )
+
+    def test_cannot_self_escalate(self):
+        with self.assertRaises(AccessError):
+            self.fa_user.with_user(self.fa_user).write(
+                {"groups_id": [(4, self.group_system.id)]}
+            )
+
+    def test_cannot_grant_restricted_group_on_create(self):
+        with self.assertRaises(AccessError):
+            self.Users.create(
+                {
+                    "name": "Test New Admin",
+                    "login": "test_new_admin@test.com",
+                    "groups_id": [(6, 0, self.group_system.ids)],
+                }
+            )
+
+    def test_can_still_manage_regular_users(self):
+        self.staff_user.with_user(self.fa_user).write(
+            {"login": "test_staff_renamed@test.com", "password": "new-pwd-1234"}
+        )
+        self.assertEqual(self.staff_user.login, "test_staff_renamed@test.com")
+        new_user = self.Users.create(
+            {"name": "Test New Staff", "login": "test_new_staff@test.com"}
+        )
+        self.assertTrue(new_user)
+        # Writing their own account, which already holds functional_admin
+        self.fa_user.with_user(self.fa_user).write({"name": "Renamed FA"})
+
+    def test_sysadmin_not_restricted(self):
+        self.staff_user.write({"groups_id": [(4, self.group_system.id)]})
+        self.assertTrue(self.staff_user.has_group("base.group_system"))
+
+    def test_role_granting_system_is_blocked(self):
+        role = self.env["res.users.role"].create({"name": "Test Role Implying System"})
+        role.write({"implied_ids": [(4, self.group_system.id)]})
+        with self.assertRaises(AccessError):
+            self.env["res.users.role.line"].with_user(self.fa_user).create(
+                {"role_id": role.id, "user_id": self.staff_user.id}
+            )
