@@ -1,4 +1,5 @@
 from odoo import api, models
+from odoo.exceptions import AccessError
 
 FOODCOOP_ADMIN_SETTINGS_APPS = {"coop_membership"}
 
@@ -33,10 +34,12 @@ class ResConfigSettings(models.TransientModel):
         if self._is_foodcoop_admin_without_base_admin():
             allowed = self._get_allowed_settings_fields()
             tmp = self.sudo().new({})
-            # Populate related company fields that are in the allowed view
+            # Populate related company fields that are in the allowed view, in
+            # the format of create(): x2many values must be commands, the web
+            # client's onchange() iterates over them.
             res.update(
                 {
-                    n: tmp[n]
+                    n: f.convert_to_write(tmp[n], tmp)
                     for n in fields_list
                     if n not in res
                     and (f := self._fields.get(n))
@@ -54,25 +57,72 @@ class ResConfigSettings(models.TransientModel):
                     del res[n]
         return res
 
+    def _filter_settings_vals(self, vals):
+        """Keep only the settings shown to Foodcoop Admin.
+
+        Every other key is dropped, whatever its type: related fields write
+        through to the company, and group_*, module_*, default_* and
+        config_parameter fields are applied by execute(), which runs as sudo.
+        Missing keys take their current value from default_get(), so execute()
+        leaves them unchanged.
+        """
+        allowed = self._get_allowed_settings_fields()
+        return {
+            key: value
+            for key, value in vals.items()
+            if key in allowed and not key.startswith(("module_", "group_"))
+        }
+
+    def _get_sensitive_settings_fields(self):
+        """Fields that execute() applies with sudo, other than through set_values()"""
+        return [
+            name
+            for name, field in self._fields.items()
+            if name.startswith(("default_", "group_", "module_"))
+            or getattr(field, "config_parameter", False)
+        ]
+
+    def _check_sensitive_settings_unchanged(self):
+        """Refuse to execute settings whose hidden values differ from the current ones.
+
+        Defense in depth: create() and write() already drop them.
+        """
+        allowed = self._get_allowed_settings_fields()
+        names = [
+            name
+            for name in self._get_sensitive_settings_fields()
+            if name not in allowed or name.startswith(("module_", "group_"))
+        ]
+        current = self.sudo().new(self.sudo().default_get(names))
+        for settings in self.sudo():
+            changed = [
+                name
+                for name in names
+                if self._fields[name].convert_to_write(settings[name], settings)
+                != self._fields[name].convert_to_write(current[name], current)
+            ]
+            if changed:
+                raise AccessError(
+                    self.env._(
+                        "You are not allowed to change these settings: %(fields)s",
+                        fields=", ".join(changed),
+                    )
+                )
+
     @api.model_create_multi
     def create(self, vals_list):
         if self._is_foodcoop_admin_without_base_admin():
-            sudo = self.sudo()
-            allowed = self._get_allowed_settings_fields()
-            # Strip non-allowed related fields from client vals before create so
-            # their ORM inverse (write-through to res.company) is never triggered.
-            vals_list = [
-                {
-                    k: v
-                    for k, v in vals.items()
-                    if k in allowed or not (f := self._fields.get(k)) or not f.related
-                }
-                for vals in vals_list
-            ]
-            return super(ResConfigSettings, sudo).create(vals_list)
+            vals_list = [self._filter_settings_vals(vals) for vals in vals_list]
+            return super(ResConfigSettings, self.sudo()).create(vals_list)
         return super().create(vals_list)
+
+    def write(self, vals):
+        if self._is_foodcoop_admin_without_base_admin():
+            vals = self._filter_settings_vals(vals)
+        return super().write(vals)
 
     def execute(self):
         if self._is_foodcoop_admin_without_base_admin():
+            self._check_sensitive_settings_unchanged()
             return super(ResConfigSettings, self.sudo()).execute()
         return super().execute()
