@@ -12,6 +12,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
+from odoo.tests import common
 
 from odoo.addons.coop_memberspace.tests.common import MemberspaceCommon
 
@@ -190,3 +191,31 @@ class TestFtopGetShiftSeatsReserved(MemberspaceCommon):
         self.assertIn("seats_reserved", result[1])
         self.assertEqual(result[0]["seats_reserved"], shift_1.seats_reserved)
         self.assertEqual(result[1]["seats_reserved"], shift_2.seats_reserved)
+
+
+class TestExpectedAttendeeAccess(MemberspaceCommon):
+    """Members only see the attendees of the shifts offered to them."""
+
+    def _names(self, shift, user):
+        return shift.with_user(user).get_expected_attendee()
+
+    def test_upcoming_shift_with_free_seat(self):
+        self.assertIn(self.partner_b.name, self._names(self.shift_b, self.user_a))
+
+    def test_past_shift_is_hidden(self):
+        past = fields.Datetime.now() - timedelta(days=2)
+        self.shift_b.write({"date_begin": past, "date_end": past + timedelta(hours=3)})
+        self.assertEqual(self._names(self.shift_b, self.user_a), [])
+        self.assertEqual(self._names(self.shift_b, self.user_b), [])
+        # The staff still sees them
+        staff = common.new_test_user(self.env, "attendee_staff")
+        self.assertIn(self.partner_b.name, self._names(self.shift_b, staff))
+
+    def test_cancelled_shift_is_hidden(self):
+        self.shift_b.state = "cancel"
+        self.assertEqual(self._names(self.shift_b, self.user_a), [])
+
+    def test_full_shift_is_only_shown_to_its_attendees(self):
+        self.shift_b.write({"seats_availability": "limited", "seats_max": 1})
+        self.assertEqual(self._names(self.shift_b, self.user_a), [])
+        self.assertIn(self.partner_b.name, self._names(self.shift_b, self.user_b))
