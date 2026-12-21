@@ -82,10 +82,11 @@ msgstr ""
 #. module: pos_payment_credit_pin
 #: model:ir.model.fields,help:pos_payment_credit_pin.field_res_users__pos_security_pin
 msgid ""
-"Numeric PIN to authorize credit payment validation in the Point of Sale."
+"Numeric PIN to authorize credit payment validation in the Point of Sale. "
+"At least 6 digits."
 msgstr ""
 "Code PIN numérique pour autoriser la validation des paiements à crédit dans "
-"le Point de Vente."
+"le Point de Vente. Au moins 6 chiffres."
 
 #. module: pos_payment_credit_pin
 #: model_terms:ir.ui.view,arch_db:pos_payment_credit_pin.view_users_form_pos_pin
@@ -113,3 +114,27 @@ msgstr "Utilisateurs"
 #: code:addons/pos_payment_credit_pin/static/src/js/pos_store.esm.js:0
 msgid "Verification Unavailable"
 msgstr "Vérification indisponible"
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/pos_payment.py:0
+msgid "A Point of Sale manager must approve this credit operation."
+msgstr "Un responsable de Point de Vente doit approuver cette opération de crédit."
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/res_users.py:0
+msgid "POS Security PIN must contain at least %s digits."
+msgstr "Le code PIN de sécurité PDV doit contenir au moins %s chiffres."
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/res_users.py:0
+msgid "Only Point of Sale users can verify a manager PIN."
+msgstr "Seuls les utilisateurs du Point de Vente peuvent vérifier un code PIN de responsable."
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/res_users.py:0
+msgid "Too many wrong PINs for this manager. Try again in a few minutes, or ask another manager."
+msgstr "Trop de codes PIN erronés pour ce responsable. Réessayez dans quelques minutes ou demandez à un autre responsable."
