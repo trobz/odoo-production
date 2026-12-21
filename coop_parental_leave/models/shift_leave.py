@@ -200,6 +200,7 @@ class ShiftLeave(models.Model):
                 after_birthdate_parental_leave_mail_template.send_mail(self.id)
 
     @api.model
+    @api.private
     def cron_update_member_forced_status(self):
         """Update member forced status based on parental shift.leave" daily"""
         # Update member status when the parental leave begins
@@ -225,6 +226,7 @@ class ShiftLeave(models.Model):
         to_close_leaves.write({"state": "not_finished"})
 
     @api.model
+    @api.private
     def cron_send_mail_birth_certificate(self):
         """Send mail about birth certificate of parental shift.leave daily"""
         today_dt = fields.Date.today()
