@@ -6,6 +6,7 @@
 from datetime import timedelta
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 BADGE_PARTNER_BOOTSTRAP_COOPERATIVE_STATE = [
     ("success", "OK"),
@@ -103,6 +104,13 @@ class ResPartner(models.Model):
                     be the next shift time
         """
         self.ensure_one()
+        # The extension is created with sudo: only the badge reader may grant it
+        if not self.env.su and not self.env.user.has_group(
+            "coop_badge_reader.group_time_clock"
+        ):
+            raise AccessError(
+                self.env._("Only badge reader users can grant a grace period.")
+            )
         current_extension = self.extension_ids.filtered("current_extension")
         if current_extension:
             return current_extension[0].date_stop

@@ -16,6 +16,7 @@
         <field name="barcode">456</field>
     </record>
 
+    <!-- No password in the demo users: set one by hand to log in with them -->
     <!-- Demo User - Time Clock Operator -->
     <record
         model="res.users"
@@ -24,7 +25,6 @@
     >
         <field name="name">Time Clock Operator</field>
         <field name="login">time_clock_demo</field>
-        <field name="password">time_clock_demo</field>
         <field name="barcode">789</field>
         <field name="partner_id" ref="demo_partner_time_clock" />
     </record>
@@ -37,7 +37,6 @@
     >
         <field name="name">Alert Manager</field>
         <field name="login">alert_manager_demo</field>
-        <field name="password">alert_manager_demo</field>
         <field name="barcode">101112</field>
         <field name="partner_id" ref="demo_partner_alert_manager" />
     </record>

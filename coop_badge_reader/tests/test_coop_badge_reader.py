@@ -1,4 +1,5 @@
-from odoo.tests.common import TransactionCase
+from odoo.exceptions import AccessError
+from odoo.tests.common import TransactionCase, new_test_user
 
 
 class CoopBadgeReaderTest(TransactionCase):
@@ -51,3 +52,33 @@ class CoopBadgeReaderTest(TransactionCase):
         self.partner_id.action_grace_partner()
         self.partner_id.log_move("in")
         self.partner_id.set_badge_distributed()
+
+    def test_04_grace_needs_the_badge_reader_role(self):
+        self.shift_extension_type_obj.search([("is_grace_period", "=", True)]).write(
+            {"is_grace_period": False}
+        )
+        self.shift_extension_type_obj.create(
+            {"name": "Grace", "duration": 7, "is_grace_period": True}
+        )
+        self.partner_id.extension_ids.unlink()
+        self.partner_id.date_alert_stop = False
+        # The state is computed: settle it before forcing the value
+        self.env.flush_all()
+        self.partner_id.cooperative_state = "suspended"
+        self.env.flush_all()
+        shift_user = new_test_user(
+            self.env,
+            "grace_shift",
+            groups="coop_shift.group_shift_user",
+        )
+        reader = new_test_user(
+            self.env,
+            "grace_reader",
+            groups="coop_badge_reader.group_time_clock,"
+            "coop_membership.group_membership_bdm_lecture,base.group_user",
+        )
+        with self.assertRaises(AccessError):
+            self.partner_id.with_user(shift_user).action_grace_partner()
+        self.assertFalse(self.partner_id.extension_ids)
+        self.assertTrue(self.partner_id.with_user(reader).action_grace_partner())
+        self.assertEqual(len(self.partner_id.extension_ids), 1)
