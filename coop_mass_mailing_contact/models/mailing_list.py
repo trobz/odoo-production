@@ -65,6 +65,7 @@ class MailingList(models.Model):
             self.env["mailing.contact"].create(vals)
 
     @api.model
+    @api.private
     def cron_compute_contact(self, limit=1000):
         """
         F#44056 - Chaudron - Envoi en masse
