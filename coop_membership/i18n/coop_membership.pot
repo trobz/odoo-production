@@ -256,23 +256,6 @@ msgid ""
 msgstr ""
 
 #. module: coop_membership
-#: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_email
-msgid ""
-"<br/>\n"
-"                        <span class=\"email-aready\">(Peut-être parce que vous êtes déjà membre, ou que vous vous êtes\n"
-"                            déjà inscrit.e à une réunion d’accueil.)\n"
-"                        </span>\n"
-"                        <br/>"
-msgstr ""
-
-#. module: coop_membership
-#: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_email
-msgid ""
-"<br/>\n"
-"                        <span class=\"email-aready\">A bientôt !</span>"
-msgstr ""
-
-#. module: coop_membership
 #: model:mail.template,body_html:coop_membership.confirmation_anticipated_leave_email
 msgid ""
 "<p>\n"
@@ -719,7 +702,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_success
 msgid ""
 "<span class=\"contact100-form-title\">\n"
-"                            Inscription enregistrée. Vous allez recevoir un email de confirmation.\n"
+"                            Votre demande a bien été reçue. Vous allez recevoir un email avec les détails.\n"
 "                        </span>"
 msgstr ""
 
@@ -882,7 +865,6 @@ msgstr ""
 
 #. module: coop_membership
 #: model_terms:ir.ui.view,arch_db:coop_membership.discovery_back
-#: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_email
 #: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_event
 msgid ""
 "<span>\n"
@@ -2658,11 +2640,6 @@ msgid "Menu"
 msgstr ""
 
 #. module: coop_membership
-#: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_email
-msgid "Merci de nous contacter par mail à l’adresse"
-msgstr ""
-
-#. module: coop_membership
 #: model:ir.model,name:coop_membership.model_base_partner_merge_automatic_wizard
 msgid "Merge Partner Wizard"
 msgstr ""
@@ -4129,11 +4106,6 @@ msgid "Volants"
 msgstr ""
 
 #. module: coop_membership
-#: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_email
-msgid "Votre adresse mail est déjà dans les contacts de"
-msgstr ""
-
-#. module: coop_membership
 #: model:ir.model.fields,field_description:coop_membership.field_shift_template__warning_leader_unsubscribed
 msgid "Warning unsubscribed leader"
 msgstr ""
@@ -4365,13 +4337,6 @@ msgid "permis de conduire français"
 msgstr ""
 
 #. module: coop_membership
-#: model_terms:ir.ui.view,arch_db:coop_membership.register_submit_form_err_email
-msgid ""
-"pour que nous vous inscrivions directement à la date que\n"
-"                            vous souhaitez."
-msgstr ""
-
-#. module: coop_membership
 #: model_terms:ir.ui.view,arch_db:coop_membership.event_res_config_settings_view_form_inherit
 msgid "reCAPTCHA secret key"
 msgstr ""
@@ -4437,4 +4402,27 @@ msgstr ""
 #. module: coop_membership
 #: model_terms:ir.ui.view,arch_db:coop_membership.member_contract_template
 msgid "équipe VOLANTE"
+msgstr ""
+
+#. module: coop_membership
+#: model:mail.template,name:coop_membership.register_known_email
+msgid "Register Known Email"
+msgstr ""
+
+#. module: coop_membership
+#: model:mail.template,subject:coop_membership.register_known_email
+msgid "Your registration for a welcome meeting"
+msgstr ""
+
+#. module: coop_membership
+#: model:mail.template,body_html:coop_membership.register_known_email
+msgid ""
+"\n"
+"<p>Hello,</p>\n"
+"<p>We received a registration for a welcome meeting with your email address, but this address is already in the contacts of <t t-out=\"(object.company_id or user.company_id).name or ''\"/>. You may already be a member, or already be registered for a meeting. The new registration was not recorded.</p>\n"
+"<p>To choose or change your meeting date, please write to us at <t t-out=\"(object.company_id or user.company_id).email_meeting_contact or (object.company_id or user.company_id).email or ''\"/>.</p>\n"
+"<p>If you did not make this request, you can ignore this email.</p>\n"
+"<p>See you soon!</p>\n"
+"\n"
+"        "
 msgstr ""

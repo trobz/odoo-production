@@ -269,6 +269,7 @@ class ShiftShift(models.Model):
                 shift.state_in_holiday = "closed"
 
     @api.model
+    @api.private
     def send_mail_reminder_ftop_members(self):
         shift_env = self.env["shift.shift"]
 

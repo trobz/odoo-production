@@ -56,6 +56,7 @@ class ShiftCounterEvent(models.Model):
                     partner.is_unsubscribed = True
                     notify_un_subscription_ftpop_email.send_mail(partner.id)
 
+    @api.private
     def update_write_date(self):
         sql = """
             UPDATE shift_counter_event

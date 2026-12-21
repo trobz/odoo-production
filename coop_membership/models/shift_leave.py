@@ -532,6 +532,7 @@ class ShiftLeave(models.Model):
         ]
 
     @api.model
+    @api.private
     def send_mail_reminder_non_defined_leaves(self):
         leave_env = self.env["shift.leave"]
 
@@ -560,6 +561,7 @@ class ShiftLeave(models.Model):
             confirmation_message_absence_leave_email.send_mail(self.id)
 
     @api.model
+    @api.private
     def cron_send_mail_absence_leave(self):
         """Send mail about medical_excuse_provided of absence leaves daily"""
         today = fields.Date.today()
@@ -611,6 +613,7 @@ class ShiftLeave(models.Model):
             abandon_absence_leave_email.send_mail(leave.id)
 
     @api.model
+    @api.private
     def cron_update_shift_leader_end_leave(self):
         """Update shift leaders when leave ends"""
         yesterday_dt = fields.Date.from_string(fields.Date.today()) - timedelta(days=1)

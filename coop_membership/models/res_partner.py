@@ -662,6 +662,7 @@ class ResPartner(models.Model):
 
     # CRON section
     @api.model
+    @api.private
     def update_is_unsubscribed_manually(self, partner_ids):
         """
         This is util function which call by Cron with passing partner_ids
@@ -672,11 +673,13 @@ class ResPartner(models.Model):
         partners._compute_is_unsubscribed()
 
     @api.model
+    @api.private
     def update_is_unsubscribed(self):
         partners = self.search([])
         partners._compute_is_unsubscribed()
 
     @api.model
+    @api.private
     def send_welcome_emails(self, limit=None):
         partners = self.search(
             [
@@ -689,6 +692,7 @@ class ResPartner(models.Model):
         partners.send_welcome_email()
 
     @api.model
+    @api.private
     def update_welcome_email_manually(self, limit=None):
         partners = self.search(
             [
@@ -701,11 +705,13 @@ class ResPartner(models.Model):
         partners.write({"welcome_email": True})
 
     @api.model
+    @api.private
     def deactivate_designated_buyer(self):
         partners = self.search([("deactivated_date", "=", fields.Date.today())])
         partners.write({"active": False})
 
     @api.model
+    @api.private
     def cron_send_notify_mirror_children_email(self):
         today_dt = fields.Date.from_string(fields.Date.today())
         today_dt_last_18years = (
@@ -733,6 +739,7 @@ class ResPartner(models.Model):
                     notify_email_template.send_mail(member.id)
 
     @api.model
+    @api.private
     def cron_update_mirror_children(self):
         today_dt = fields.Date.from_string(fields.Date.today())
         today_dt_last_18years = today_dt - relativedelta(years=18)
@@ -917,6 +924,7 @@ class ResPartner(models.Model):
         new_attachment = self.env["ir.attachment"].create(attachment_value)
         return new_attachment
 
+    @api.private
     def update_shift_type(self):
         partners_ids = self.ids
         chunks = [
@@ -965,6 +973,7 @@ class ResPartner(models.Model):
             user = ResUsers.create(vals)
         return user
 
+    @api.private
     def create_job_to_compute_current_template(self):
         partners_ids = self.ids
         chunks = [
@@ -977,6 +986,7 @@ class ResPartner(models.Model):
         return True
 
     @api.model
+    @api.private
     def cron_compute_current_template(self, offset=0, partner_limit=1000):
         partner_count = self.env["res.partner"].search_count([])
         while offset < partner_count:
@@ -992,16 +1002,19 @@ class ResPartner(models.Model):
                 ).update_member_current_template_name_limit(offset, partner_limit)
             offset += partner_limit
 
+    @api.private
     def update_member_current_template_name_limit(self, offset, limit):
         """Job for Updating Current Shift Template Name"""
         partners = self.env["res.partner"].search([], offset, limit)
         partners._compute_current_template()
 
+    @api.private
     def update_shift_type_res_partner_session_job(self, session_list):
         """Job for compute shift type"""
         partners = self.browse(session_list)
         partners._compute_shift_type()
 
+    @api.private
     def update_member_current_template_name(self, partner_ids):
         """Job for Updating Current Shift Template Name"""
         partners = self.browse(partner_ids)

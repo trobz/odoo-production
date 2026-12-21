@@ -44,6 +44,7 @@ class ShiftTemplateRegistrationLine(models.Model):
         return res
 
     @api.model
+    @api.private
     def cron_update_partner_shift_type(self):
         today = fields.Date.to_string(fields.Date.context_today(self))
         template_env = self.env["shift.template.registration.line"]

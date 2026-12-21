@@ -383,6 +383,7 @@ class ShiftHoliday(models.Model):
         return True
 
     @api.model
+    @api.private
     def cron_update_shifts(self):
         records = self.search([("state", "not in", ("draft", "cancel"))])
         for record in records:

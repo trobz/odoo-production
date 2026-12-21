@@ -18,6 +18,7 @@ class MergePartnerAutomatic(models.TransientModel):
         return res
 
     @api.model
+    @api.private
     def update_for_already_merged(self):
         sql = """
         SELECT DISTINCT rp.id

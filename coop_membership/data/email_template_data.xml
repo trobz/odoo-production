@@ -137,6 +137,30 @@ Tom Boothe</p>
         </field>
     </record>
 
+    <record id="register_known_email" model="mail.template">
+        <field name="name">Register Known Email</field>
+        <field name="model_id" ref="base.model_res_partner" />
+        <field
+            name="email_from"
+        >{{ ((object.company_id or user.company_id).email or '') }}</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="lang">{{ object.lang }}</field>
+        <field
+            name="reply_to"
+        >{{ ((object.company_id or user.company_id).email_meeting_contact or (object.company_id or user.company_id).email or '') }}</field>
+        <field name="subject">Your registration for a welcome meeting</field>
+        <field
+            name="body_html"
+        ><![CDATA[
+<p>Hello,</p>
+<p>We received a registration for a welcome meeting with your email address, but this address is already in the contacts of <t t-out="(object.company_id or user.company_id).name or ''"/>. You may already be a member, or already be registered for a meeting. The new registration was not recorded.</p>
+<p>To choose or change your meeting date, please write to us at <t t-out="(object.company_id or user.company_id).email_meeting_contact or (object.company_id or user.company_id).email or ''"/>.</p>
+<p>If you did not make this request, you can ignore this email.</p>
+<p>See you soon!</p>
+]]>
+        </field>
+    </record>
+
     <record id="coop_ftop_members_reminder_email" model="mail.template">
         <field name="name">Remind FTOP Member Email</field>
         <field name="model_id" ref="coop_membership.model_shift_registration" />

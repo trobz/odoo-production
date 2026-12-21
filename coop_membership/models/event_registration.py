@@ -90,6 +90,7 @@ class EventRegistration(models.Model):
         return month
 
     @api.model
+    @api.private
     def send_mail_reminder(self):
         registration_env = self.env["event.registration"]
         registrations = registration_env.search(

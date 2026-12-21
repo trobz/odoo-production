@@ -49,7 +49,6 @@ class WebsiteRegisterMeeting(http.Controller):
         type="http",
         auth="public",
         methods=["POST", "GET"],
-        csrf=False,
         website=True,
     )
     def get_discover_meeting_again(self, **post):
@@ -203,17 +202,9 @@ class WebsiteRegisterMeeting(http.Controller):
         else:
             is_event_valid = False
 
-        if partner_id:
-            company = partner_id[0].company_id or request.env.user.company_id
-            company_email = company.email_meeting_contact or company.email
-            email_contact = {
-                "email_contact": company_email or "",
-                "company_name": company.company_name or company.name,
-            }
-            return request.render(
-                "coop_membership.register_submit_form_err_email", email_contact
-            )
-        elif not is_event_valid:
+        # The event is checked first and a known email gets the same page as a new
+        # one: the answer must not reveal who is already in the database.
+        if not is_event_valid:
             value_registered = {
                 "name": name,
                 "email": email,
@@ -231,6 +222,13 @@ class WebsiteRegisterMeeting(http.Controller):
             }
             return request.render(
                 "coop_membership.register_submit_form_err_event", value_registered
+            )
+        elif partner_id:
+            if email:
+                self._send_known_email_notice(partner_id[0])
+            return request.render(
+                "coop_membership.register_submit_form_success",
+                {"register_success_url": user_company.website or "/discovery"},
             )
         else:
             # create event registration
@@ -282,6 +280,11 @@ class WebsiteRegisterMeeting(http.Controller):
             value = {"register_success_url": register_success_url}
 
             return request.render("coop_membership.register_submit_form_success", value)
+
+    def _send_known_email_notice(self, partner):
+        """Tell a known contact by email how to register for a meeting."""
+        template = request.env.ref("coop_membership.register_known_email")
+        template.sudo().send_mail(partner.id)
 
     def create_event_registration(self, val, user):
         event_reg_obj = request.env["event.registration"].with_user(user)
