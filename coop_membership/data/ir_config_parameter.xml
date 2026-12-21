@@ -10,17 +10,10 @@
         <field name="value">1</field>
     </record>
 
-    <!-- reCAPTCHA configuration -->
-    <!-- Here i set the test keys provided by Google for reCAPTCHA -->
-    <record id="captcha_site_key" model="ir.config_parameter">
-        <field name="key">captcha_site_key</field>
-        <field name="value">6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI</field>
-    </record>
-
-    <record id="captcha_secret_key" model="ir.config_parameter">
-        <field name="key">captcha_secret_key</field>
-        <field name="value">6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe</field>
-    </record>
+    <!-- reCAPTCHA keys (captcha_site_key, captcha_secret_key) are not shipped: set
+         the coop's own keys in the Membership settings. Registrations are refused
+         while no secret key is set. Do not use Google's public test keys in
+         production: they accept every request. -->
 
     <record model="ir.config_parameter" id="leave_reminder_days">
         <field name="key">coop_membership.leave_reminder_days</field>

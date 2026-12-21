@@ -44,7 +44,8 @@ class ResPartnerGenerateBarcodeWizard(models.TransientModel):
             ).rjust(padding, "0")
 
             barcode_class = barcode.get_barcode_class(barcode_rule.encoding)
-            wizard.partner_id.sudo().write(
+            # No sudo: only users who may edit the member can replace the badge.
+            wizard.partner_id.write(
                 {
                     "barcode": barcode_class(custom_code),
                     "badge_distribution_date": False,

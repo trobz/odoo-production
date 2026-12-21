@@ -110,6 +110,34 @@ class WebsiteRegisterMeeting(http.Controller):
         value = self._prepare_register_form_vals(value)
         return request.render("coop_membership.register_again_form", value)
 
+    def _verify_captcha(self, captcha_response):
+        """Return True when Google reCAPTCHA accepts the response.
+
+        Fails closed: no secret key configured, no response, or an unreachable
+        or invalid answer from Google all refuse the submission.
+        """
+        captcha_secret_key = (
+            request.env["ir.config_parameter"].sudo().get_param("captcha_secret_key")
+        )
+        if not captcha_secret_key:
+            _logger.warning(
+                "Discovery meeting registration refused: no reCAPTCHA secret key"
+                " is configured (system parameter captcha_secret_key)."
+            )
+            return False
+        if not captcha_response:
+            return False
+        try:
+            result = requests.post(
+                "https://www.google.com/recaptcha/api/siteverify",
+                data={"secret": captcha_secret_key, "response": captcha_response},
+                timeout=10,
+            ).json()
+        except (requests.RequestException, ValueError):
+            _logger.exception("reCAPTCHA verification failed")
+            return False
+        return bool(result.get("success"))
+
     @http.route(
         ["/web/membership/register/submit"],
         type="http",
@@ -118,15 +146,7 @@ class WebsiteRegisterMeeting(http.Controller):
         website=True,
     )
     def subscribe_discovery_meeting(self, **post):
-        captcha_secret_key = (
-            request.env["ir.config_parameter"].sudo().get_param("captcha_secret_key")
-        )
-        capcha_response = post.get("g-recaptcha-response")
-        verify_url = "https://www.google.com/recaptcha/api/siteverify"
-        payload = {"secret": captcha_secret_key, "response": capcha_response}
-        capcha_res = requests.post(verify_url, data=payload, timeout=10).json()
-
-        if not capcha_res["success"]:
+        if not self._verify_captcha(post.get("g-recaptcha-response")):
             return request.render("coop_membership.discovery_back")
 
         REGISTER_USER_ID = int(
