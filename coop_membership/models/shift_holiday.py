@@ -123,7 +123,7 @@ class ShiftHoliday(models.Model):
     def button_done(self):
         for record in self:
             if record.holiday_type == "long_period":
-                record.attribute_point_qty_long_period()
+                record._attribute_point_qty_long_period()
             else:
                 unmarked_shifts = []
                 for shift in record.single_day_shift_ids:
@@ -141,11 +141,11 @@ class ShiftHoliday(models.Model):
                     )
                     raise ValidationError(mess)
                 else:
-                    record.attribute_point_qty_single_day()
+                    record._attribute_point_qty_single_day()
             record.state = "done"
         return True
 
-    def attribute_point_qty_long_period(self):
+    def _attribute_point_qty_long_period(self):
         """
         This method attribute the point qty for attendee on long holiday
         With Rule:
@@ -216,7 +216,7 @@ class ShiftHoliday(models.Model):
                 )
                 point_counter_env.sudo().with_context(automatic=True).create(count_vals)
 
-    def attribute_point_qty_single_day(self):  # noqa: C901
+    def _attribute_point_qty_single_day(self):  # noqa: C901
         """This method attribute the point qty for attendees
         are on single holiday With Rule: Plus 2 in shift
         was closed with shift type standard and attendees
@@ -241,7 +241,7 @@ class ShiftHoliday(models.Model):
         ).mapped("long_holiday_id")
 
         if another_holiday:
-            self.reset_point_qty(another_holiday.ids)
+            self._reset_point_qty(another_holiday.ids)
 
         closed_shifts = self.single_day_shift_ids.filtered(
             lambda s: s.state_in_holiday == "closed"
@@ -333,7 +333,7 @@ class ShiftHoliday(models.Model):
                 if attdendee_in_open.state != "waiting":
                     email_open_template.send_mail(attdendee_in_open.id)
 
-    def reset_point_qty(self, holiday_ids):
+    def _reset_point_qty(self, holiday_ids):
         for holiday in self:
             events = self.env["shift.counter.event"].search(
                 [
