@@ -274,11 +274,13 @@ class ProductTemplate(models.Model):
         return True
 
     @api.model
+    @api.private
     def recompute_base_price_batch(self, template_ids):
         self.browse(template_ids).recompute_base_price()
         return True
 
     @api.model
+    @api.private
     def cron_recompute_base_price(self):
         auto_update_base_price = self.get_auto_update_base_price()
         if auto_update_base_price:
