@@ -6,3 +6,4 @@
 
 from . import test_product_print_category
 from . import test_company_rules
+from . import test_view_access
