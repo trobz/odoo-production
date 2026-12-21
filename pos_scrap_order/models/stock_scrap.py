@@ -1,6 +1,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html
 
 from odoo import api, fields, models
+from odoo.exceptions import AccessError
 
 
 class StockScrap(models.Model):
@@ -8,6 +9,12 @@ class StockScrap(models.Model):
 
     @api.model
     def get_list_for_ui(self):
+        if not self.env.su and not self.env.user.has_group(
+            "point_of_sale.group_pos_user"
+        ):
+            raise AccessError(
+                self.env._("Only Point of Sale users can see the scrap orders.")
+            )
         result = []
         records = self.sudo().search(
             [

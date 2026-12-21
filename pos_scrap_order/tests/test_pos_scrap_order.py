@@ -3,6 +3,8 @@
 
 import odoo.tests
 from odoo import Command
+from odoo.exceptions import AccessError
+from odoo.tests.common import new_test_user
 
 from odoo.addons.point_of_sale.tests.common import TestPointOfSaleCommon
 
@@ -210,3 +212,21 @@ class TestPosScrapOrder(TestPointOfSaleCommon):
         """get_list_for_ui returns at most 50 records."""
         scrap_list = self.env["stock.scrap"].get_list_for_ui()
         self.assertLessEqual(len(scrap_list), 50)
+
+    def test_get_list_requires_pos_user(self):
+        """Only Point of Sale users can read the scrap list."""
+        for login, group in (
+            ("test_scrap_portal", "base.group_portal"),
+            ("test_scrap_internal", "base.group_user"),
+        ):
+            user = new_test_user(self.env, login=login, groups=group)
+            with self.subTest(group=group), self.assertRaises(AccessError):
+                self.env["stock.scrap"].with_user(user).get_list_for_ui()
+        pos_user = new_test_user(
+            self.env,
+            login="test_scrap_pos",
+            groups="base.group_user,point_of_sale.group_pos_user",
+        )
+        self.assertIsInstance(
+            self.env["stock.scrap"].with_user(pos_user).get_list_for_ui(), list
+        )

@@ -242,3 +242,9 @@ msgstr "Erreur d'utilisateur!"
 #: code:addons/pos_scrap_order/models/pos_order.py:0
 msgid "You have no right to make the scrap order."
 msgstr "Vous n'avez pas le droit de faire un ordre de rebut."
+
+#. module: pos_scrap_order
+#. odoo-python
+#: code:addons/pos_scrap_order/models/stock_scrap.py:0
+msgid "Only Point of Sale users can see the scrap orders."
+msgstr "Seuls les utilisateurs du Point de Vente peuvent voir les ordres de rebut."
