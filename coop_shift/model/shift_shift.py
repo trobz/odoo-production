@@ -557,6 +557,7 @@ class ShiftShift(models.Model):
         self.write({"state": "confirm"})
 
     @api.model
+    @api.private
     def run_shift_confirmation(self):
         # This method is called by the cron task
         day_nb = int(

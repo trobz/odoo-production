@@ -608,6 +608,7 @@ class ResPartner(models.Model):
 
     # Custom Section
     @api.model
+    @api.private
     def update_working_state(self):
         """# Function Called by the CRON."""
         partners = self.search([])
@@ -635,6 +636,7 @@ class ResPartner(models.Model):
 
         return super().write(vals)
 
+    @api.private
     def update_member_working_state(self, partner_ids):
         """Job for Updating Member Working State."""
         model_name = "res.partner"

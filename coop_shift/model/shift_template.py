@@ -970,6 +970,7 @@ class ShiftTemplate(models.Model):
         return res
 
     @api.model
+    @api.private
     def run_shift_creation(self):
         # This method is called by the cron task
         templates = self.env["shift.template"].search([])
