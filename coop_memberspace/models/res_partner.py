@@ -108,6 +108,7 @@ class ResPartner(models.Model):
         return new_users
 
     @api.model
+    @api.private
     def cron_create_user_for_members(
         self, limit=100, check_welcome_email=False, welcome_email=False
     ):
