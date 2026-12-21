@@ -4,6 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from odoo.addons.coop_memberspace.tests.common import MemberspaceCommon
@@ -32,7 +33,7 @@ class TestCancelFromMarket(MemberspaceCommon):
     def _cancel_with_mocked_email(self, reg):
         MailTemplate = type(self.env["mail.template"])
         with patch.object(MailTemplate, "send_mail", return_value=None):
-            return reg.cancel_shift_regis_from_market()
+            return reg.with_user(self.user_a).cancel_shift_regis_from_market()
 
     def test_returns_success_for_open_registration(self):
         result, msg = self._cancel_with_mocked_email(self.reg_a)
@@ -45,30 +46,35 @@ class TestCancelFromMarket(MemberspaceCommon):
 
     def test_returns_failure_for_waiting_registration(self):
         self.reg_a.write({"state": "waiting"})
-        result, msg = self.reg_a.cancel_shift_regis_from_market()
+        result, msg = self.reg_a.with_user(self.user_a).cancel_shift_regis_from_market()
         self.assertEqual(result, 0)
 
     def test_waiting_state_is_unchanged_after_failed_cancel(self):
         self.reg_a.write({"state": "waiting"})
-        self.reg_a.cancel_shift_regis_from_market()
+        self.reg_a.with_user(self.user_a).cancel_shift_regis_from_market()
         self.assertEqual(self.reg_a.state, "waiting")
 
     def test_returns_failure_for_already_cancelled_registration(self):
         self.reg_a.write({"state": "cancel"})
-        result, msg = self.reg_a.cancel_shift_regis_from_market()
+        result, msg = self.reg_a.with_user(self.user_a).cancel_shift_regis_from_market()
         self.assertEqual(result, 0)
 
     def test_email_is_sent_on_successful_cancel(self):
         MailTemplate = type(self.env["mail.template"])
         with patch.object(MailTemplate, "send_mail", return_value=None) as mock_send:
-            self.reg_a.cancel_shift_regis_from_market()
+            self.reg_a.with_user(self.user_a).cancel_shift_regis_from_market()
         mock_send.assert_called_once_with(self.reg_a.id)
+
+    def test_cannot_cancel_registration_of_other_member(self):
+        with self.assertRaises(UserError):
+            self._cancel_with_mocked_email(self.reg_b)
+        self.assertNotEqual(self.reg_b.state, "cancel")
 
     def test_no_email_sent_when_not_cancelable(self):
         self.reg_a.write({"state": "waiting"})
         MailTemplate = type(self.env["mail.template"])
         with patch.object(MailTemplate, "send_mail", return_value=None) as mock_send:
-            self.reg_a.cancel_shift_regis_from_market()
+            self.reg_a.with_user(self.user_a).cancel_shift_regis_from_market()
         mock_send.assert_not_called()
 
 

@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from odoo import api, models
+from odoo.exceptions import UserError
 
 
 class ShiftRegistration(models.Model):
@@ -13,12 +14,18 @@ class ShiftRegistration(models.Model):
         return True
 
     def cancel_shift_regis_from_market(self):
+        current_partner = self.env.user.partner_id
+        if any(record.partner_id != current_partner for record in self):
+            raise UserError(
+                self.env._("You can only cancel your own shift registrations.")
+            )
         if not self.check_shift_regis_cancelable():
             return 0, ""
         mail_template = self.env.ref("coop_memberspace.shift_registration_cancel_email")
         for record in self:
-            # Cancel registration
-            record.with_context(bypass_reason=1).button_reg_cancel()
+            # Cancel registration. Members have no write access on
+            # registrations: cancel as sudo once ownership is checked.
+            record.sudo().with_context(bypass_reason=1).button_reg_cancel()
             mail_template.send_mail(record.id)
         return 1, ""
 
