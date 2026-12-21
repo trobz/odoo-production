@@ -1,4 +1,5 @@
-from odoo.tests import TransactionCase
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, new_test_user
 
 
 class TestCoopMassMailingContact(TransactionCase):
@@ -49,13 +50,13 @@ class TestCoopMassMailingContact(TransactionCase):
         )
 
     # -------------------------------------------------------------------------
-    # add_contacts
+    # _add_contacts
     # -------------------------------------------------------------------------
 
     def test_add_contacts_creates_contact_for_member(self):
-        """add_contacts() creates a mailing.contact for a member without one."""
+        """_add_contacts() creates a mailing.contact for a member without one."""
         self._create_partner("Alice Member", "alice.member@example.com", is_member=True)
-        self.member_list.add_contacts()
+        self.member_list._add_contacts()
 
         contact = self.MailingContact.search(
             [("email", "=", "alice.member@example.com")]
@@ -65,11 +66,11 @@ class TestCoopMassMailingContact(TransactionCase):
         self.assertIn(self.member_list, contact.subscription_ids.mapped("list_id"))
 
     def test_add_contacts_skips_non_member(self):
-        """add_contacts() does not create a contact for a non-member partner."""
+        """_add_contacts() does not create a contact for a non-member partner."""
         self._create_partner(
             "Bob NonMember", "bob.nonmember@example.com", is_member=False
         )
-        self.member_list.add_contacts()
+        self.member_list._add_contacts()
         self.assertEqual(
             self.MailingContact.search_count(
                 [("email", "=", "bob.nonmember@example.com")]
@@ -78,18 +79,18 @@ class TestCoopMassMailingContact(TransactionCase):
         )
 
     def test_add_contacts_skips_existing_contact(self):
-        """add_contacts() does not create a duplicate when a contact already exists."""
+        """_add_contacts() does not create a duplicate when a contact already exists."""
         partner = self._create_partner(
             "Carol Existing", "carol.existing@example.com", is_member=True
         )
         self.MailingContact.create({"name": partner.name, "email": partner.email})
-        self.member_list.add_contacts()
+        self.member_list._add_contacts()
         self.assertEqual(
             self.MailingContact.search_count([("email", "=", partner.email)]), 1
         )
 
     def test_add_contacts_respects_limit(self):
-        """add_contacts(limit=N) processes at most N members per call."""
+        """_add_contacts(limit=N) processes at most N members per call."""
         partners = self.ResPartner.create(
             [
                 {"name": f"LimitMember {i}", "email": f"limit.member{i}@example.com"}
@@ -104,7 +105,7 @@ class TestCoopMassMailingContact(TransactionCase):
         limited_list = self.MailingList.create(
             {"name": "Limited List", "is_member_contact": True}
         )
-        limited_list.add_contacts(limit=2)
+        limited_list._add_contacts(limit=2)
         count = self.env["mailing.subscription"].search_count(
             [("list_id", "=", limited_list.id)]
         )
@@ -112,13 +113,13 @@ class TestCoopMassMailingContact(TransactionCase):
         self.assertLessEqual(count, 2)
 
     def test_add_contacts_subscribes_to_all_lists_in_recordset(self):
-        """add_contacts() on multiple lists subscribes the contact to each list."""
+        """_add_contacts() on multiple lists subscribes the contact to each list."""
         partner = self._create_partner(
             "Dave Multi", "dave.multi@example.com", is_member=True
         )
         list_a = self.MailingList.create({"name": "List A", "is_member_contact": True})
         list_b = self.MailingList.create({"name": "List B", "is_member_contact": True})
-        (list_a | list_b).add_contacts()
+        (list_a | list_b)._add_contacts()
 
         contact = self.MailingContact.search([("email", "=", partner.email)])
         subscribed = contact.subscription_ids.mapped("list_id")
@@ -126,41 +127,41 @@ class TestCoopMassMailingContact(TransactionCase):
         self.assertIn(list_b, subscribed)
 
     def test_add_contacts_on_empty_recordset_does_nothing(self):
-        """add_contacts() on an empty recordset returns without error."""
-        self.MailingList.browse([]).add_contacts()
+        """_add_contacts() on an empty recordset returns without error."""
+        self.MailingList.browse([])._add_contacts()
 
     # -------------------------------------------------------------------------
-    # remove_contacts
+    # _remove_contacts
     # -------------------------------------------------------------------------
 
     def test_remove_contacts_removes_subscription_of_non_member(self):
-        """remove_contacts() deletes subscriptions for non-members."""
+        """_remove_contacts() deletes subscriptions for non-members."""
         partner = self._create_partner(
             "Eve Former", "eve.former@example.com", is_member=False
         )
         contact = self._create_subscribed_contact(
             self.member_list, partner.email, partner.name
         )
-        self.member_list.remove_contacts()
+        self.member_list._remove_contacts()
         self.assertFalse(self._subscription_exists(contact, self.member_list))
 
     def test_remove_contacts_keeps_subscription_of_active_member(self):
-        """remove_contacts() does not touch subscriptions of active members."""
+        """_remove_contacts() does not touch subscriptions of active members."""
         partner = self._create_partner(
             "Frank Active", "frank.active@example.com", is_member=True
         )
         contact = self._create_subscribed_contact(
             self.member_list, partner.email, partner.name
         )
-        self.member_list.remove_contacts()
+        self.member_list._remove_contacts()
         self.assertTrue(self._subscription_exists(contact, self.member_list))
 
     def test_remove_contacts_on_empty_recordset_does_nothing(self):
-        """remove_contacts() on an empty recordset returns without error."""
-        self.MailingList.browse([]).remove_contacts()
+        """_remove_contacts() on an empty recordset returns without error."""
+        self.MailingList.browse([])._remove_contacts()
 
     def test_remove_contacts_only_targets_given_lists(self):
-        """remove_contacts() only removes subscriptions in the called lists."""
+        """_remove_contacts() only removes subscriptions in the called lists."""
         partner = self._create_partner(
             "Grace Scope", "grace.scope@example.com", is_member=False
         )
@@ -170,7 +171,7 @@ class TestCoopMassMailingContact(TransactionCase):
         contact = self._create_subscribed_contact(
             other_list, partner.email, partner.name
         )
-        self.member_list.remove_contacts()
+        self.member_list._remove_contacts()
         self.assertTrue(
             self._subscription_exists(contact, other_list),
             "Subscription in other_list must not be removed",
@@ -185,18 +186,18 @@ class TestCoopMassMailingContact(TransactionCase):
         contact = self._create_subscribed_contact(
             self.member_list, shared_email, "Shared Contact"
         )
-        self.member_list.remove_contacts()
+        self.member_list._remove_contacts()
         self.assertTrue(
             self._subscription_exists(contact, self.member_list),
             "Subscription must be kept when one partner with that email is a member",
         )
 
     # -------------------------------------------------------------------------
-    # compute_contacts
+    # _compute_contacts
     # -------------------------------------------------------------------------
 
     def test_compute_contacts_adds_and_removes(self):
-        """compute_contacts() adds new members and removes ex-members in one call."""
+        """_compute_contacts() adds new members and removes ex-members in one call."""
         compute_list = self.MailingList.create(
             {"name": "Compute List", "is_member_contact": True}
         )
@@ -209,7 +210,7 @@ class TestCoopMassMailingContact(TransactionCase):
         ex_contact = self._create_subscribed_contact(
             compute_list, ex_partner.email, ex_partner.name
         )
-        compute_list.compute_contacts()
+        compute_list._compute_contacts()
 
         new_contact = self.MailingContact.search([("email", "=", new_member.email)])
         self.assertTrue(new_contact)
@@ -246,3 +247,41 @@ class TestCoopMassMailingContact(TransactionCase):
             self._subscription_exists(contact, self.regular_list),
             "regular_list must not receive cron-generated contacts",
         )
+
+    # -------------------------------------------------------------------------
+    # Access rights
+    # -------------------------------------------------------------------------
+
+    def test_contacts_sync_is_not_callable_over_rpc(self):
+        """The methods running raw SQL are private, so RPC refuses them."""
+        for name in ("compute_contacts", "remove_contacts", "add_contacts"):
+            self.assertFalse(hasattr(self.MailingList, name))
+
+    def test_remove_contacts_requires_write_access(self):
+        """Users without mailing rights cannot delete subscriptions."""
+        partner = self._create_partner("Leo Former", "leo.former@example.com")
+        contact = self._create_subscribed_contact(
+            self.member_list, partner.email, partner.name
+        )
+        for login, group in (
+            ("test_mailing_portal", "base.group_portal"),
+            ("test_mailing_internal", "base.group_user"),
+        ):
+            user = new_test_user(self.env, login=login, groups=group)
+            with self.subTest(group=group), self.assertRaises(AccessError):
+                self.member_list.with_user(user)._remove_contacts()
+        self.assertTrue(self._subscription_exists(contact, self.member_list))
+
+    def test_mailing_user_can_sync_contacts(self):
+        """Mass mailing users keep the ability to synchronize the lists."""
+        partner = self._create_partner("Mia Former", "mia.former@example.com")
+        contact = self._create_subscribed_contact(
+            self.member_list, partner.email, partner.name
+        )
+        user = new_test_user(
+            self.env,
+            login="test_mailing_user",
+            groups="base.group_user,mass_mailing.group_mass_mailing_user",
+        )
+        self.member_list.with_user(user)._remove_contacts()
+        self.assertFalse(self._subscription_exists(contact, self.member_list))

@@ -8,13 +8,15 @@ class MailingList(models.Model):
         default=False, help="Populate the contact from the members"
     )
 
-    def compute_contacts(self, limit=1000):
-        self.remove_contacts()
-        self.add_contacts(limit)
+    def _compute_contacts(self, limit=1000):
+        self._remove_contacts()
+        self._add_contacts(limit)
 
-    def remove_contacts(self):
+    def _remove_contacts(self):
         if not self:
             return
+        # The raw SQL below bypasses the access rights
+        self.check_access("write")
         sql = """
         DELETE FROM mailing_subscription
         WHERE id IN (
@@ -34,7 +36,7 @@ class MailingList(models.Model):
         """
         self._cr.execute(sql, [tuple(self.ids + [-1])])
 
-    def add_contacts(self, limit=1000):
+    def _add_contacts(self, limit=1000):
         if not self:
             return
         sql = """
@@ -70,4 +72,4 @@ class MailingList(models.Model):
         - Create new contact for a new member
         """
         mailing_lists = self.search([("is_member_contact", "=", True)])
-        mailing_lists.compute_contacts(limit)
+        mailing_lists._compute_contacts(limit)
