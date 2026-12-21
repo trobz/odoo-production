@@ -4,13 +4,15 @@ Tests for what a portal member can reach over RPC.
 Covers:
 - registrations, template registrations and leaves limited to the own member
 - res.partner read-only for portal members
+- registrations, tickets, reminder emails and proposals read-only for them
 - member pages and methods still working with these restrictions
 """
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from odoo import fields, http
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from .common import MemberspaceCommon
@@ -203,6 +205,81 @@ class TestPortalAccess(MemberspaceCommon):
         self.assertTrue(registration_id, msg)
         registration = self.env["shift.registration"].browse(registration_id)
         self.assertEqual(registration.partner_id, self.partner_a)
+
+    def test_cannot_write_own_registration(self):
+        """SA-11: resetting an absent shift to draft would erase its penalty."""
+        self.reg_a.write({"state": "absent"})
+        reg = self.reg_a.with_user(self.user_a)
+        for vals in ({"state": "draft"}, {"exchange_state": "in_progress"}):
+            with self.subTest(vals=vals), self.assertRaises(AccessError):
+                reg.write(vals)
+        self.assertEqual(self.reg_a.state, "absent")
+        with self.assertRaises(AccessError):
+            self.env["shift.registration"].with_user(self.user_a).create(
+                {
+                    "partner_id": self.partner_a.id,
+                    "shift_id": self.shift_b.id,
+                    "shift_ticket_id": self.reg_b.shift_ticket_id.id,
+                }
+            )
+
+    def test_cannot_write_shift_config_or_proposals(self):
+        """SA-12: tickets, reminder emails and proposals are read-only."""
+        self._put_reg_on_market(self.reg_a | self.reg_b)
+        proposal = self.env["proposal"].create(
+            {
+                "src_registration_id": self.reg_b.id,
+                "des_registration_id": self.reg_a.id,
+                "state": "in_progress",
+            }
+        )
+        self.env.flush_all()
+        for record, vals in (
+            (self.shift_a.shift_ticket_ids[:1], {"seats_max": 999}),
+            (proposal, {"state": "cancel"}),
+        ):
+            with self.subTest(model=record._name), self.assertRaises(AccessError):
+                record.with_user(self.user_a).write(vals)
+        for model in ("shift.mail", "shift.mail.registration"):
+            for operation in ("write", "create"):
+                with (
+                    self.subTest(model=model, operation=operation),
+                    self.assertRaises(AccessError),
+                ):
+                    self.env[model].with_user(self.user_a).check_access(operation)
+        with self.assertRaises(AccessError):
+            self.env["proposal"].with_user(self.user_a).create(
+                {
+                    "src_registration_id": self.reg_b.id,
+                    "des_registration_id": self.reg_a.id,
+                }
+            )
+        self.assertEqual(proposal.state, "in_progress")
+
+    def test_cannot_change_own_parent(self):
+        """SA-13: a member cannot attach themselves to another contact."""
+        with self.assertRaises(AccessError):
+            self.partner_a.with_user(self.user_a).write(
+                {"parent_id": self.partner_b.id}
+            )
+        self.assertFalse(self.partner_a.parent_id)
+
+    def test_cancel_own_ftop_registration(self):
+        """The member actions still write, as sudo, after their own checks."""
+        self.user_a.lang = "en_US"
+        MailTemplate = type(self.env["mail.template"])
+        with patch.object(MailTemplate, "send_mail", return_value=None):
+            self.reg_a.with_user(self.user_a).do_cancel_ftop_shift()
+            with self.assertRaises(UserError):
+                self.reg_b.with_user(self.user_a).do_cancel_ftop_shift()
+        self.assertEqual(self.reg_a.state, "cancel")
+        self.assertNotEqual(self.reg_b.state, "cancel")
+
+    def test_cannot_put_other_registration_on_market(self):
+        for method in ("add_shift_regis_to_market", "remove_shift_regis_from_market"):
+            with self.subTest(method=method), self.assertRaises(UserError):
+                getattr(self.reg_b.with_user(self.user_a), method)()
+        self.assertEqual(self.reg_b.exchange_state, "draft")
 
 
 @tagged("post_install", "-at_install")

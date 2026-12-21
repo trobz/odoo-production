@@ -149,14 +149,20 @@ class ShiftShift(models.Model):
         ticket_ids, msg = self.sudo().fetch_ftop_ticket(shift_id)
         if not ticket_ids:
             return False, [], msg
-        registration = self.env["shift.registration"].create(
-            {
-                "state": "draft",
-                "partner_id": partner.id,
-                "shift_id": shift_id,
-                "shift_ticket_id": ticket_ids[0],
-                "related_extension_id": False,
-            }
+        # Members have no create access on registrations: create it as sudo
+        # once the checks above passed.
+        registration = (
+            self.env["shift.registration"]
+            .sudo()
+            .create(
+                {
+                    "state": "draft",
+                    "partner_id": partner.id,
+                    "shift_id": shift_id,
+                    "shift_ticket_id": ticket_ids[0],
+                    "related_extension_id": False,
+                }
+            )
         )
         coordinators = (
             self.env["shift.registration"]

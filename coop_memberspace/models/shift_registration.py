@@ -97,13 +97,19 @@ class ShiftRegistration(models.Model):
                         " for exchange."
                     )
                 )
-        proposal = self.env["proposal"].create(
-            {
-                "src_shift_id": src_shift_id,
-                "src_registration_id": src_registration_id,
-                "des_registration_id": des_registration_id,
-                "state": "in_progress",
-            }
+        # Members have no write access on proposals: create it as sudo once the
+        # checks above passed.
+        proposal = (
+            self.env["proposal"]
+            .sudo()
+            .create(
+                {
+                    "src_shift_id": src_shift_id,
+                    "src_registration_id": src_registration_id,
+                    "des_registration_id": des_registration_id,
+                    "state": "in_progress",
+                }
+            )
         )
         proposal.sudo().with_context(user_partner=current_partner).do_proposal()
 
@@ -114,12 +120,18 @@ class ShiftRegistration(models.Model):
                 raise UserError(
                     self.env._("You can only modify your own shift registrations.")
                 )
-            proposals = self.env["proposal"].search(
-                [
-                    "|",
-                    ("src_registration_id", "=", record.id),
-                    ("des_registration_id", "=", record.id),
-                ]
+            # Members have no write access: write as sudo once ownership is checked
+            record = record.sudo()
+            proposals = (
+                self.env["proposal"]
+                .sudo()
+                .search(
+                    [
+                        "|",
+                        ("src_registration_id", "=", record.id),
+                        ("des_registration_id", "=", record.id),
+                    ]
+                )
             )
             if any(proposal.state == "accept" for proposal in proposals):
                 raise UserError(
@@ -153,7 +165,7 @@ class ShiftRegistration(models.Model):
                         shift_exchange_duration,
                     ),
                 }
-            record.write(
+            record.sudo().write(
                 {
                     "exchange_state": "in_progress",
                     "exchange_replacing_reg_id": False,
@@ -318,7 +330,7 @@ class ShiftRegistration(models.Model):
                     self.env._("You can only cancel your own shift registrations.")
                 )
             if registration.check_cancellable_ftop_shift():
-                registration.button_reg_cancel()
+                registration.sudo().button_reg_cancel()
                 mail_template.send_mail(registration.id)
         return True
 
