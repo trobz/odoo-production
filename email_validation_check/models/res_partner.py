@@ -20,16 +20,20 @@ def random_token():
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
+    # The token and link prove that the member received the email: members must not
+    # be able to read them on their own contact.
     email_validation_string = fields.Char(
         string="String Validation Email",
         compute="_compute_email_validation_string",
         store=True,
+        groups="base.group_system",
     )
     is_checked_email = fields.Boolean(default=True)
     validation_url = fields.Char(
         string="Link to validate",
         compute="_compute_validation_url",
         store=True,
+        groups="base.group_system",
     )
     show_send_email = fields.Boolean(
         compute="_compute_show_send_email",
@@ -105,7 +109,8 @@ class ResPartner(models.Model):
 
     def check_email_validation_string(self, input_string):
         for partner in self:
-            if partner.email_validation_string == input_string:
+            token = partner.sudo().email_validation_string
+            if token and token == input_string:
                 partner.is_checked_email = True
                 partner.show_send_email = False
                 return True
@@ -117,12 +122,12 @@ class ResPartner(models.Model):
             "email_validation_check.email_confirm_validate",
             raise_if_not_found=False,
         )
+        self.check_access("write")
         for partner in self:
-            curr_hash = partner.email_validation_string
-            partner.email_validation_string = random_token()
-            if partner.email_validation_string != curr_hash:
-                if mail_template:
-                    mail_template.send_mail(partner.id)
+            partner.sudo().email_validation_string = random_token()
+            if mail_template:
+                # sudo: the template prints the validation link
+                mail_template.sudo().send_mail(partner.id)
         return True
 
     @api.depends("email_validation_string")
@@ -144,12 +149,13 @@ class ResPartner(models.Model):
 
         for partner in self.filtered("email"):
             if (
-                partner.validation_url
+                partner.sudo().validation_url
                 and (partner.is_interested_people or partner.is_member)
                 and partner.supplier_rank <= 0
             ):
                 if mail_template:
-                    mail_template.send_mail(partner.id)
+                    # sudo: the template prints the validation link
+                    mail_template.sudo().send_mail(partner.id)
                 partner.is_checked_email = False
 
             user_related = (
