@@ -85,8 +85,32 @@ class ShiftShift(models.Model):
             return coordinators, alias_coordinator
         return coordinators
 
+    def _can_see_expected_attendee(self):
+        """Members only see who attends the shifts offered to them.
+
+        That is an upcoming shift with a free seat, or one they are registered for.
+        """
+        self.ensure_one()
+        if self.env.user._is_internal():
+            return True
+        shift = self.sudo()
+        if (
+            not shift.exists()
+            or shift.state in ("cancel", "done")
+            or shift.date_begin < fields.Datetime.now()
+        ):
+            return False
+        return (
+            shift.seats_availability == "unlimited"
+            or shift.seats_reserved < shift.seats_max
+            or self.env.user.partner_id
+            in shift.registration_ids.filtered(lambda r: r.state != "cancel").partner_id
+        )
+
     def get_expected_attendee(self):
         self.ensure_one()
+        if not self._can_see_expected_attendee():
+            return []
         registrations = self.sudo().registration_ids.filtered(
             lambda r: r.state in ("draft", "open", "replacing")
         )
