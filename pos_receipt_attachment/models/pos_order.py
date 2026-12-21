@@ -15,6 +15,7 @@ class PosOrder(models.Model):
     image_receipt = fields.Binary(attachment=True)
 
     @api.model
+    @api.private
     def cron_update_image_receipt(self, limit=None):
         attachments = self.env["ir.attachment"].search(
             [
