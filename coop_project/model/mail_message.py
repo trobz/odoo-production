@@ -1,3 +1,5 @@
+from markupsafe import Markup
+
 from odoo import api, fields, models
 
 
@@ -12,16 +14,16 @@ class MailMessage(models.Model):
                 msg.task_description = msg.body
                 continue
             tracking_values = msg.sudo().tracking_value_ids._tracking_value_format()
-            description = self.env._("CHANGES: <ul>")
+            description = Markup(self.env._("CHANGES: <ul>"))
             for vals in tracking_values:
                 old_value = vals.get("oldValue", {}).get("value", "")
                 new_value = vals.get("newValue", {}).get("value", "")
-                description += "<li>{changed_field}: {old}{new}</li>".format(
+                description += Markup("<li>{changed_field}: {old}{new}</li>").format(
                     changed_field=vals.get("changedField"),
                     old=str(old_value) + " => " if old_value else "",
                     new=new_value,
                 )
-            description += "</ul>"
+            description += Markup("</ul>")
             msg.task_description = description
 
     @api.model_create_multi
