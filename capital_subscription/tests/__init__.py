@@ -5,3 +5,4 @@ from . import common
 from . import test_account_move
 from . import test_fund
 from . import test_refund
+from . import test_company_rules

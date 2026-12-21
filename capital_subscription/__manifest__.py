@@ -19,6 +19,7 @@
         "data/data_product_product.xml",
         "security/res_groups.xml",
         "security/ir.model.access.csv",
+        "security/ir_rule.xml",
         "views/action.xml",
         "views/view_capital_fundraising_wizard.xml",
         "views/view_product_template.xml",
