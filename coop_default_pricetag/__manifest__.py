@@ -19,6 +19,7 @@
     "data": [
         "security/res_groups.xml",
         "security/ir.model.access.csv",
+        "security/ir_rule.xml",
         "data/decimal_precision_data.xml",
         "data/ir_actions_report.xml",
         "data/report_paperformat.xml",
