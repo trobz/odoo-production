@@ -176,6 +176,75 @@ class TestPortalAccess(MemberspaceCommon):
             self.reg_a.exchange_replacing_reg_id.partner_id, self.partner_a
         )
 
+    def _offer_shift_b(self):
+        self.env["ir.config_parameter"].sudo().set_param(
+            "coop.shift.shift_exchange_policy", "registraion_standard"
+        )
+        self._put_reg_on_market(self.reg_a)
+        self.shift_b.shift_ticket_ids.seats_max = 10
+
+    def _exchange_for_shift(self, shift):
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.env["shift.registration"].with_user(self.user_a).create_proposal(
+            False, self.reg_a.id, shift.id
+        )
+
+    def test_exchange_for_offered_shift(self):
+        self._offer_shift_b()
+        self._exchange_for_shift(self.shift_b)
+        self.assertEqual(self.reg_a.state, "waiting")
+        self.assertEqual(self.reg_a.exchange_replacing_reg_id.shift_id, self.shift_b)
+
+    def test_cannot_exchange_for_shift_not_offered(self):
+        """SA-35: the shift sent by the browser is checked on the server."""
+        self._offer_shift_b()
+        now = fields.Datetime.now()
+        past = now - timedelta(days=10)
+        far = now + timedelta(days=200)
+        cases = {
+            "past": {"date_begin": past, "date_end": past + timedelta(hours=3)},
+            "too far": {"date_begin": far, "date_end": far + timedelta(hours=3)},
+            "done": {"state": "done"},
+            "cancelled": {"state": "cancel"},
+            "full": {"seats_availability": "limited", "seats_max": 1},
+            "ftop": {"shift_type_id": self.env.ref("coop_shift.shift_type_ftop").id},
+        }
+        for name, vals in cases.items():
+            with self.subTest(name), self.env.cr.savepoint() as savepoint:
+                self.shift_b.write(vals)
+                with self.assertRaises(UserError):
+                    self._exchange_for_shift(self.shift_b)
+                savepoint.rollback()
+                self.env.invalidate_all()
+        # Already registered on this shift
+        with self.assertRaises(UserError):
+            self._exchange_for_shift(self.shift_a)
+        self.assertFalse(self.reg_a.exchange_replacing_reg_id)
+        self.assertNotEqual(self.reg_a.state, "waiting")
+
+    def test_cannot_exchange_with_past_registration(self):
+        self._put_reg_on_market(self.reg_a | self.reg_b)
+        past = fields.Datetime.now() - timedelta(days=10)
+        self.shift_b.write({"date_begin": past, "date_end": past + timedelta(hours=3)})
+        self.env.flush_all()
+        self.env.invalidate_all()
+        with self.assertRaises(UserError):
+            self.env["shift.registration"].with_user(self.user_a).create_proposal(
+                self.reg_b.id, self.reg_a.id, False
+            )
+
+    def test_cannot_cancel_mandatory_shift(self):
+        """SA-36: only flying shifts can be cancelled from the FTOP page."""
+        reg = self.reg_a.with_user(self.user_a)
+        self.reg_a.shift_ticket_id = self.shift_a.shift_ticket_ids.filtered(
+            lambda t: t.shift_type == "standard"
+        )
+        self.assertEqual(reg.check_cancel_ftop_shift()["code"], 0)
+        with self.assertRaises(UserError):
+            reg.do_cancel_ftop_shift()
+        self.assertNotEqual(self.reg_a.state, "cancel")
+
     def test_own_registration_market_round_trip(self):
         reg = self.reg_a.with_user(self.user_a)
         self.assertEqual(reg.add_shift_regis_to_market()["code"], 1)
@@ -267,6 +336,9 @@ class TestPortalAccess(MemberspaceCommon):
     def test_cancel_own_ftop_registration(self):
         """The member actions still write, as sudo, after their own checks."""
         self.user_a.lang = "en_US"
+        self.reg_a.shift_ticket_id = self.shift_a.shift_ticket_ids.filtered(
+            lambda t: t.shift_type == "ftop"
+        )
         MailTemplate = type(self.env["mail.template"])
         with patch.object(MailTemplate, "send_mail", return_value=None):
             self.reg_a.with_user(self.user_a).do_cancel_ftop_shift()

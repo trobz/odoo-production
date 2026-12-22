@@ -1871,3 +1871,9 @@ msgstr "Vous êtes à jour."
 #: code:addons/coop_memberspace/models/res_partner.py:0
 msgid "In vacations."
 msgstr "En vacances."
+
+#. module: coop_memberspace
+#. odoo-python
+#: code:addons/coop_memberspace/models/shift_registration.py:0
+msgid "You cannot cancel this shift: only flying shifts can be cancelled."
+msgstr "Vous ne pouvez pas annuler ce créneau : seuls les services volants peuvent être annulés."

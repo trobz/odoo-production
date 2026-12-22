@@ -1,4 +1,5 @@
 import {copyToClipboard} from "./style.esm";
+import {escape} from "@web/core/utils/strings";
 import publicWidget from "@web/legacy/js/public/public_widget";
 import {rpc} from "@web/core/network/rpc";
 
@@ -104,17 +105,20 @@ export default publicWidget.registry.programmer_une_vacation =
                         self.post_create_shift();
                         const time = $(`#time-${self.shift_id}`).html();
                         const hour = $(`#hour-${self.shift_id}`).html();
+                        // Members choose their name: never insert it as HTML
+                        const coordinatorNames = escape(coordinators[0]);
+                        const coordinatorAlias = escape(coordinators[1]);
                         const new_shift = `
                         <tr>
                             <td scope="row">${time + " "}</td>
                             <td>${hour}</td>
                             <td>
                                 <span>
-                                    <span>${coordinators[0] + " "}</span>
+                                    <span>${coordinatorNames + " "}</span>
                                     <i data-bs-toggle="tooltip"
-                                       title="You can contact your coordinators by writing to ${coordinators[1] + " "} (cliquez pour copier l'adresse)"
+                                       title="You can contact your coordinators by writing to ${coordinatorAlias + " "} (cliquez pour copier l'adresse)"
                                        class="fa fa-question-circle js-copy"
-                                       data-copy="${coordinators[1]}"></i>
+                                       data-copy="${coordinatorAlias}"></i>
                                 </span>
                             </td>
                             <td>

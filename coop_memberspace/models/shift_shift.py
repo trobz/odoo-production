@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from odoo import api, fields, models
+from odoo.osv import expression
 from odoo.tools import DEFAULT_SERVER_DATETIME_FORMAT as DTF
 
 
@@ -45,6 +46,7 @@ class ShiftShift(models.Model):
             shift.css_color_style = css_color_style
 
     @api.depends("shift_ticket_ids")
+    @api.depends_context("shift_exchange_policy")
     def _compute_ticket_seats_shift(self):
         ctx = self._context
         for shift in self:
@@ -62,6 +64,51 @@ class ShiftShift(models.Model):
                 ticket_seats_max = sum(shift_tickets.mapped("seats_max"))
             shift.ticket_seats_available = ticket_seats_available
             shift.ticket_seats_max = ticket_seats_max
+
+    @api.model
+    def _get_exchange_period_domain(self):
+        """Period in which members can pick the shift they get in exchange."""
+        days = int(
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("coop.shift.shift_replacement_duration", 90)
+        )
+        now = fields.Datetime.now()
+        return [
+            ("date_begin", ">=", now),
+            ("date_begin", "<=", now + timedelta(days=days)),
+        ]
+
+    def _has_free_seat(self):
+        self.ensure_one()
+        return (
+            self.seats_availability == "unlimited"
+            or self.seats_reserved < self.seats_max
+        )
+
+    @api.model
+    def _search_exchangeable_shifts(self, domain):
+        """Shifts that members can pick directly, without another member's
+        registration, in exchange for one of their own."""
+        policy = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("coop.shift.shift_exchange_policy", "registraion")
+        )
+        domain = expression.AND(
+            [
+                domain,
+                self._get_exchange_period_domain(),
+                [("state", "not in", ("cancel", "done"))],
+            ]
+        )
+        if policy != "registraion_standard_ftop":
+            domain = expression.AND([domain, [("shift_type_id.is_ftop", "=", False)]])
+        return (
+            self.with_context(shift_exchange_policy=policy)
+            .search(domain, order="date_begin")
+            .filtered(lambda s: s.ticket_seats_available > 0 and s._has_free_seat())
+        )
 
     def get_coordinators(self, get_alias_coordinator=False):
         self.ensure_one()

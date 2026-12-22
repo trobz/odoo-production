@@ -1,6 +1,6 @@
 import locale
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 import pytz
 
@@ -188,13 +188,6 @@ class Website(WebsiteController):
     @http.route("/standard/echange_de_services", type="http", auth="user", website=True)
     def page_echange_de_services(self, **kwargs):
         user = request.env.user
-        icp_sudo = request.env["ir.config_parameter"].sudo()
-        shift_replacement_duration = int(
-            icp_sudo.get_param("coop.shift.shift_replacement_duration", 90)
-        )
-        today = datetime.now()
-        tomorrow = today + timedelta(days=shift_replacement_duration)
-
         # Get next shift
         shift_registration_env = request.env["shift.registration"]
         shift_upcomming = shift_registration_env.sudo().get_upcoming(
@@ -203,61 +196,19 @@ class Website(WebsiteController):
                 ("shift_id.shift_type_id.is_ftop", "=", False),
             ],
         )
-        args = [
-            ("partner_id", "!=", user.partner_id.id),
-            # ("state", "!=", "cancel"),
-            # ("exchange_state", "=", "in_progress"),
-            # ("exchange_replacing_reg_id", '!=', False),
-            ("date_begin", ">=", today),
-            ("date_begin", "<=", tomorrow),
-        ]
-        args = shift_registration_env.get_extra_domain_on_market(args)
-        shifts_on_market = shift_registration_env.sudo().search(
-            args,
-            order="date_begin",
+        shifts_on_market = (
+            shift_registration_env.sudo()._search_registrations_on_market(
+                user.partner_id
+            )
         )
-        # Shifts of my own but cancel by mistake
-        shifts_on_market2 = shift_registration_env.sudo().search(
-            [
-                ("partner_id", "=", user.partner_id.id),
-                ("state", "=", "waiting"),
-                ("exchange_state", "=", "in_progress"),
-                ("exchange_replacing_reg_id", "!=", False),
-                ("date_begin", ">=", today),
-                ("date_begin", "<=", tomorrow),
-            ],
-            order="date_begin",
-        )
-        shifts_on_market |= shifts_on_market2
         counted_shift_ids = (
             shift_upcomming.filtered(lambda s: s.state != "cancel") | shifts_on_market
         ).mapped("shift_id.id")
-        shift_exchange_policy = icp_sudo.get_param(
-            "coop.shift.shift_exchange_policy", "registraion"
+        avaible_shifts = request.env["shift.shift"]._search_exchangeable_shifts(
+            [("id", "not in", counted_shift_ids)]
         )
-        args = [
-            ("id", "not in", counted_shift_ids),
-            ("date_begin", ">=", today),
-            ("date_begin", "<=", tomorrow),
-            ("state", "not in", ("cancel", "done")),
-        ]
-        if shift_exchange_policy != "registraion_standard_ftop":
-            args.append(("shift_type_id.is_ftop", "=", False))
-
-        avaible_shifts = (
-            request.env["shift.shift"]
-            .with_context(shift_exchange_policy=shift_exchange_policy)
-            .search(
-                args,
-                order="date_begin",
-            )
-        )
-        avaible_shifts = avaible_shifts.filtered(lambda t: t.ticket_seats_available > 0)
         avaible_shifts |= shifts_on_market.mapped("shift_id")
-        avaible_shifts = avaible_shifts.filtered(
-            lambda t: t.seats_availability == "unlimited"
-            or t.seats_reserved < t.seats_max
-        )
+        avaible_shifts = avaible_shifts.filtered(lambda t: t._has_free_seat())
         avaible_shifts = avaible_shifts.sorted(lambda s: s.date_begin)
         shifts_on_market_dict = {}  # {shift_id: shift_registration_object}
         for registration in shifts_on_market:

@@ -83,20 +83,34 @@ class ShiftRegistration(models.Model):
             raise UserError(
                 self.env._("You can only exchange your own shift registrations.")
             )
-        if des_reg.exchange_state != "in_progress":
+        if (
+            des_reg.exchange_state != "in_progress"
+            or des_reg.state == "cancel"
+            or des_reg.date_begin < fields.Datetime.now()
+        ):
             raise UserError(
                 self.env._("Your shift registration is not available for exchange.")
             )
         if src_registration_id:
             # Portal users cannot read other members' registrations
-            src_reg = self.sudo().browse(src_registration_id)
-            if not src_reg.exists() or src_reg.exchange_state != "in_progress":
+            if not self.sudo()._search_registrations_on_market(
+                current_partner, [("id", "=", src_registration_id)]
+            ):
                 raise UserError(
                     self.env._(
                         "The selected shift registration is not available"
                         " for exchange."
                     )
                 )
+        elif not self._is_shift_exchangeable(src_shift_id, current_partner):
+            # Never trust the shift sent by the browser: a past or cancelled one
+            # would free the member from their own shift.
+            raise UserError(
+                self.env._(
+                    "The shift is not available in the market."
+                    " Please reload the page."
+                )
+            )
         # Members have no write access on proposals: create it as sudo once the
         # checks above passed.
         proposal = (
@@ -112,6 +126,54 @@ class ShiftRegistration(models.Model):
             )
         )
         proposal.sudo().with_context(user_partner=current_partner).do_proposal()
+
+    @api.model
+    def _search_registrations_on_market(self, partner, domain=None):
+        """Registrations that this member can pick on the market: those of the
+        other members, and their own exchanged by mistake."""
+        period_domain = self.env["shift.shift"]._get_exchange_period_domain()
+        base_domain = expression.AND(
+            [
+                domain or [],
+                period_domain,
+                [("shift_id.state", "not in", ("cancel", "done"))],
+            ]
+        )
+        others = self.search(
+            self.get_extra_domain_on_market(
+                expression.AND([base_domain, [("partner_id", "!=", partner.id)]])
+            ),
+            order="date_begin",
+        )
+        own = self.search(
+            expression.AND(
+                [
+                    base_domain,
+                    [
+                        ("partner_id", "=", partner.id),
+                        ("state", "=", "waiting"),
+                        ("exchange_state", "=", "in_progress"),
+                        ("exchange_replacing_reg_id", "!=", False),
+                    ],
+                ]
+            ),
+            order="date_begin",
+        )
+        return others | own
+
+    @api.model
+    def _is_shift_exchangeable(self, shift_id, partner):
+        already_registered = self.sudo().search_count(
+            [
+                ("shift_id", "=", shift_id),
+                ("partner_id", "=", partner.id),
+                ("state", "!=", "cancel"),
+            ],
+            limit=1,
+        )
+        return not already_registered and bool(
+            self.env["shift.shift"]._search_exchangeable_shifts([("id", "=", shift_id)])
+        )
 
     def remove_shift_regis_from_market(self):
         current_partner = self.env.user.partner_id
@@ -293,8 +355,15 @@ class ShiftRegistration(models.Model):
             return False
         return True
 
+    def _get_mandatory_shift_message(self):
+        return self.env._(
+            "You cannot cancel this shift: only flying shifts can be cancelled."
+        )
+
     def check_cancel_ftop_shift(self):
         for record in self:
+            if record.shift_type != "ftop":
+                return {"code": 0, "msg": self._get_mandatory_shift_message()}
             if not record.check_cancellable_ftop_shift():
                 icp_sudo = self.env["ir.config_parameter"].sudo()
                 duration = int(
@@ -329,6 +398,9 @@ class ShiftRegistration(models.Model):
                 raise UserError(
                     self.env._("You can only cancel your own shift registrations.")
                 )
+            if registration.shift_type != "ftop":
+                # Cancelling a standard shift here would skip its penalty
+                raise UserError(self._get_mandatory_shift_message())
             if registration.check_cancellable_ftop_shift():
                 registration.sudo().button_reg_cancel()
                 mail_template.send_mail(registration.id)

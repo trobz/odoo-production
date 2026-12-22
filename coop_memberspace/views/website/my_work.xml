@@ -890,7 +890,7 @@
                                     <t t-if="shift.state == 'cancel'">
                                         Canceled
                                     </t>
-                                    <t t-else="">
+                                    <t t-elif="shift.shift_type == 'ftop'">
                                         <a>
                                             <button
                                                 type="button"
