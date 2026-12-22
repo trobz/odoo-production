@@ -255,6 +255,36 @@ class TestResUsersAdminProtection(common.TransactionCase):
         )
         cls.Users = cls.env["res.users"].with_user(cls.fa_user)
 
+    def test_cannot_change_admin_contact_email(self):
+        """SA-34: the password reset link goes to the email of the contact."""
+        for user in (self.admin_user, self.erp_manager_user):
+            partner = user.partner_id
+            partner.email = "admin@example.com"
+            with self.subTest(user=user.login):
+                with self.assertRaises(AccessError):
+                    partner.with_user(self.fa_user).write({"email": "evil@example.com"})
+                # hr writes the email of an employee's contact with sudo
+                with self.assertRaises(AccessError):
+                    partner.with_user(self.fa_user).sudo().write(
+                        {"email": "evil@example.com"}
+                    )
+                self.assertEqual(partner.email, "admin@example.com")
+
+    def test_can_still_edit_contacts(self):
+        admin_partner = self.admin_user.partner_id
+        admin_partner.email = "admin@example.com"
+        admin_partner.with_user(self.fa_user).write(
+            {"phone": "0102030405", "email": "admin@example.com"}
+        )
+        self.assertEqual(admin_partner.phone, "0102030405")
+        for partner in (self.staff_user.partner_id, self.fa_user.partner_id):
+            partner.with_user(self.fa_user).write({"email": "new@example.com"})
+            self.assertEqual(partner.email, "new@example.com")
+        admin_partner.with_user(self.erp_manager_user).sudo().write(
+            {"email": "new-admin@example.com"}
+        )
+        self.assertEqual(admin_partner.email, "new-admin@example.com")
+
     def test_cannot_change_admin_credentials(self):
         for user in (self.admin_user, self.erp_manager_user):
             for vals in ({"password": "hijacked-pwd"}, {"login": "hijacked"}):

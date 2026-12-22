@@ -52,3 +52,9 @@ msgstr "Type de jeton d'inscription"
 #: model:ir.ui.menu,name:foodcoop_module.admin_user_menu
 msgid "Users"
 msgstr "Utilisateurs"
+
+#. module: foodcoop_module
+#. odoo-python
+#: code:addons/foodcoop_module/model/res_partner.py:0
+msgid "You are not allowed to change the email of an administrator. Please contact a system administrator."
+msgstr "Vous n'êtes pas autorisé à modifier l'adresse email d'un administrateur. Veuillez contacter un administrateur système."
