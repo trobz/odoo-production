@@ -119,3 +119,9 @@ msgstr "Rapport Impression Badge Coop"
 #: model:ir.model.fields,field_description:coop_print_badge.field_res_users__updated_badges_info
 msgid "Updated Badges Information"
 msgstr "Informations badges mises à jour"
+
+#. module: coop_print_badge
+#. odoo-python
+#: code:addons/coop_print_badge/report/report_printbadge.py:0
+msgid "You are not allowed to print badges."
+msgstr "Vous n'êtes pas autorisé à imprimer les badges."
