@@ -42,6 +42,25 @@ class TestFoodcoopAdminSettings(TransactionCase):
         settings.with_user(self.fa_user).write({"module_auth_oauth": True})
         self.assertFalse(settings.module_auth_oauth)
 
+    def test_hidden_settings_not_readable(self):
+        """SA-45: hidden settings, such as secret keys, are never returned."""
+        self.ICP.set_param("captcha_secret_key", "SECRET-CAPTCHA")
+        field = "discovery_meeting_captcha_secret_key"
+        Settings = self.Settings.with_user(self.fa_user)
+        self.assertNotIn(field, Settings.default_get([field]))
+        settings = Settings.create({"max_nb_associated_people": 7})
+        for values in (
+            settings.read([field, "max_nb_associated_people"])[0],
+            settings.web_read({field: {}, "max_nb_associated_people": {}})[0],
+        ):
+            self.assertNotIn(field, values)
+            self.assertEqual(values["max_nb_associated_people"], 7)
+        # Saving keeps the hidden value
+        settings.execute()
+        self.assertEqual(self.ICP.get_param("captcha_secret_key"), "SECRET-CAPTCHA")
+        # Administrators still see it
+        self.assertEqual(self.Settings.default_get([field])[field], "SECRET-CAPTCHA")
+
     def test_execute_refuses_hidden_changes(self):
         # A record holding a hidden change, e.g. left by another user
         settings = self.Settings.create({"module_auth_oauth": True})

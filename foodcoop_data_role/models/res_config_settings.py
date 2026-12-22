@@ -55,7 +55,22 @@ class ResConfigSettings(models.TransientModel):
                 f = self._fields.get(n)
                 if f and f.related and n not in allowed:
                     del res[n]
+            # Never return the hidden settings (secret keys...) to the user. The
+            # ORM calls default_get() as sudo in create(), where hidden settings
+            # must keep their current value so that execute() leaves them as is.
+            if not self.env.su:
+                res = {n: v for n, v in res.items() if n in allowed}
         return res
+
+    def _read_format(self, fnames, load="_classic_read"):
+        result = super()._read_format(fnames, load=load)
+        if not self.env.su and self._is_foodcoop_admin_without_base_admin():
+            # The settings record holds the current value of every setting
+            allowed = self._get_allowed_settings_fields() | {"id"}
+            result = [
+                {n: v for n, v in vals.items() if n in allowed} for vals in result
+            ]
+        return result
 
     def _filter_settings_vals(self, vals):
         """Keep only the settings shown to Foodcoop Admin.
@@ -113,7 +128,8 @@ class ResConfigSettings(models.TransientModel):
     def create(self, vals_list):
         if self._is_foodcoop_admin_without_base_admin():
             vals_list = [self._filter_settings_vals(vals) for vals in vals_list]
-            return super(ResConfigSettings, self.sudo()).create(vals_list)
+            # Return the records without sudo: the web client reads them right away
+            return super(ResConfigSettings, self.sudo()).create(vals_list).sudo(False)
         return super().create(vals_list)
 
     def write(self, vals):
