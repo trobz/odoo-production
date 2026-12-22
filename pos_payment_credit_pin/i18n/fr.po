@@ -16,6 +16,23 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/pos_payment.py:0
+#: code:addons/pos_payment_credit_pin/models/pos_payment_method.py:0
+msgid "A Point of Sale manager must approve this credit operation."
+msgstr "Un responsable de Point de Vente doit approuver cette opération de crédit."
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__amount
+msgid "Amount"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__manager_id
+msgid "Approved by"
+msgstr ""
+
+#. module: pos_payment_credit_pin
 #. odoo-javascript
 #: code:addons/pos_payment_credit_pin/static/src/js/pos_store.esm.js:0
 msgid "Authentication Failed"
@@ -43,12 +60,45 @@ msgstr "Confirmer"
 #. odoo-javascript
 #: code:addons/pos_payment_credit_pin/static/src/js/pos_store.esm.js:0
 msgid ""
-"Could not reach the server to verify the manager PIN. A network connection is "
-"required to authorize a credit payment. Check the connection and try again."
+"Could not reach the server to verify the manager PIN. A network connection "
+"is required to authorize a credit payment. Check the connection and try "
+"again."
+msgstr "Impossible de joindre le serveur pour vérifier le code PIN du responsable. Une connexion réseau est requise pour autoriser un paiement à crédit. Vérifiez la connexion et réessayez."
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__create_uid
+msgid "Created by"
 msgstr ""
-"Impossible de joindre le serveur pour vérifier le code PIN du responsable. Une "
-"connexion réseau est requise pour autoriser un paiement à crédit. Vérifiez la "
-"connexion et réessayez."
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__partner_id
+msgid "Customer"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__id
+msgid "ID"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__write_date
+msgid "Last Updated on"
+msgstr ""
 
 #. module: pos_payment_credit_pin
 #. odoo-javascript
@@ -72,21 +122,27 @@ msgstr "Identifiant du responsable"
 #. odoo-javascript
 #: code:addons/pos_payment_credit_pin/static/src/js/pos_store.esm.js:0
 msgid ""
-"No active Point of Sale manager matches this login, or the PIN is incorrect. "
-"Check the manager login and PIN, then try again."
-msgstr ""
-"Aucun responsable de Point de Vente actif ne correspond à cet identifiant, ou "
-"le code PIN est incorrect. Vérifiez l'identifiant et le code PIN du "
-"responsable, puis réessayez."
+"No active Point of Sale manager matches this login, or the PIN is incorrect."
+" Check the manager login and PIN, then try again."
+msgstr "Aucun responsable de Point de Vente actif ne correspond à cet identifiant, ou le code PIN est incorrect. Vérifiez l'identifiant et le code PIN du responsable, puis réessayez."
 
 #. module: pos_payment_credit_pin
 #: model:ir.model.fields,help:pos_payment_credit_pin.field_res_users__pos_security_pin
 msgid ""
-"Numeric PIN to authorize credit payment validation in the Point of Sale. "
-"At least 6 digits."
+"Numeric PIN to authorize credit payment validation in the Point of Sale. At "
+"least 6 digits. Leave empty to keep the current PIN."
+msgstr "Code PIN numérique pour autoriser la validation des paiements à crédit dans le Point de Vente. Au moins 6 chiffres. Laisser vide pour conserver le code PIN actuel."
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/res_users.py:0
+msgid "Only Point of Sale users can verify a manager PIN."
+msgstr "Seuls les utilisateurs du Point de Vente peuvent vérifier un code PIN de responsable."
+
+#. module: pos_payment_credit_pin
+#: model:ir.model,name:pos_payment_credit_pin.model_pos_credit_approval
+msgid "POS Credit Payment Approval"
 msgstr ""
-"Code PIN numérique pour autoriser la validation des paiements à crédit dans "
-"le Point de Vente. Au moins 6 chiffres."
 
 #. module: pos_payment_credit_pin
 #: model_terms:ir.ui.view,arch_db:pos_payment_credit_pin.view_users_form_pos_pin
@@ -99,10 +155,79 @@ msgid "POS Security PIN"
 msgstr "Code PIN de sécurité PDV"
 
 #. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_res_users__pos_security_pin_set
+msgid "POS Security PIN Set"
+msgstr "Code PIN de sécurité PDV défini"
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/res_users.py:0
+msgid "POS Security PIN must contain at least %s digits."
+msgstr "Le code PIN de sécurité PDV doit contenir au moins %s chiffres."
+
+#. module: pos_payment_credit_pin
 #. odoo-python
 #: code:addons/pos_payment_credit_pin/models/res_users.py:0
 msgid "POS Security PIN must contain only digits."
 msgstr "Le code PIN de sécurité PDV ne doit contenir que des chiffres."
+
+#. module: pos_payment_credit_pin
+#: model:ir.model,name:pos_payment_credit_pin.model_pos_payment_method
+msgid "Point of Sale Payment Methods"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model,name:pos_payment_credit_pin.model_pos_payment
+msgid "Point of Sale Payments"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_res_users__pos_pin_failure_count
+msgid "Pos Pin Failure Count"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_res_users__pos_pin_locked_until
+msgid "Pos Pin Locked Until"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_res_users__pos_security_pin_hash
+msgid "Pos Security Pin Hash"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,help:pos_payment_credit_pin.field_pos_credit_approval__amount
+msgid "Positive for a payment, negative for a refund."
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#: model_terms:ir.ui.view,arch_db:pos_payment_credit_pin.view_users_form_pos_pin
+msgid "Remove the PIN"
+msgstr "Supprimer le code PIN"
+
+#. module: pos_payment_credit_pin
+#: model_terms:ir.ui.view,arch_db:pos_payment_credit_pin.view_users_form_pos_pin
+msgid "Remove the POS Security PIN of this user?"
+msgstr "Supprimer le code PIN de sécurité PDV de cet utilisateur ?"
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__user_id
+msgid "Requested by"
+msgstr ""
+
+#. module: pos_payment_credit_pin
+#. odoo-python
+#: code:addons/pos_payment_credit_pin/models/res_users.py:0
+msgid ""
+"Too many wrong PINs for this manager. Try again in a few minutes, or ask "
+"another manager."
+msgstr "Trop de codes PIN erronés pour ce responsable. Réessayez dans quelques minutes ou demandez à un autre responsable."
+
+#. module: pos_payment_credit_pin
+#: model:ir.model.fields,field_description:pos_payment_credit_pin.field_pos_credit_approval__used
+msgid "Used"
+msgstr ""
 
 #. module: pos_payment_credit_pin
 #: model:ir.model,name:pos_payment_credit_pin.model_res_users
@@ -114,27 +239,3 @@ msgstr "Utilisateurs"
 #: code:addons/pos_payment_credit_pin/static/src/js/pos_store.esm.js:0
 msgid "Verification Unavailable"
 msgstr "Vérification indisponible"
-
-#. module: pos_payment_credit_pin
-#. odoo-python
-#: code:addons/pos_payment_credit_pin/models/pos_payment.py:0
-msgid "A Point of Sale manager must approve this credit operation."
-msgstr "Un responsable de Point de Vente doit approuver cette opération de crédit."
-
-#. module: pos_payment_credit_pin
-#. odoo-python
-#: code:addons/pos_payment_credit_pin/models/res_users.py:0
-msgid "POS Security PIN must contain at least %s digits."
-msgstr "Le code PIN de sécurité PDV doit contenir au moins %s chiffres."
-
-#. module: pos_payment_credit_pin
-#. odoo-python
-#: code:addons/pos_payment_credit_pin/models/res_users.py:0
-msgid "Only Point of Sale users can verify a manager PIN."
-msgstr "Seuls les utilisateurs du Point de Vente peuvent vérifier un code PIN de responsable."
-
-#. module: pos_payment_credit_pin
-#. odoo-python
-#: code:addons/pos_payment_credit_pin/models/res_users.py:0
-msgid "Too many wrong PINs for this manager. Try again in a few minutes, or ask another manager."
-msgstr "Trop de codes PIN erronés pour ce responsable. Réessayez dans quelques minutes ou demandez à un autre responsable."

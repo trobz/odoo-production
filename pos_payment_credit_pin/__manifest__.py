@@ -2,7 +2,7 @@
 
 {
     "name": "Point of Sale Payment Credit > Require Cashier PIN",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "summary": "Require the cashier's PIN to validate orders with credit payment",
     "category": "Point Of Sale",
     "author": "Trobz, La Louve",

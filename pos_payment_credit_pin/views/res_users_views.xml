@@ -8,7 +8,16 @@
             <xpath expr="//page[@name='preferences']" position="after">
                 <page string="POS Security" name="pos_security">
                     <group>
+                        <field name="pos_security_pin_set" />
                         <field name="pos_security_pin" password="True" />
+                        <button
+                            name="action_clear_pos_security_pin"
+                            groups="point_of_sale.group_pos_manager"
+                            type="object"
+                            string="Remove the PIN"
+                            invisible="not pos_security_pin_set"
+                            confirm="Remove the POS Security PIN of this user?"
+                        />
                     </group>
                 </page>
             </xpath>

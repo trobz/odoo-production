@@ -43,6 +43,44 @@ class TestPosManagerPin(TransactionCase):
             with self.subTest(pin=pin), self.assertRaises(ValidationError):
                 self.manager.pos_security_pin = pin
 
+    def test_pin_stored_as_hash(self):
+        """SA-41: the PIN itself is never stored nor read back."""
+        self.assertFalse(self.manager.pos_security_pin)
+        self.assertTrue(self.manager.pos_security_pin_set)
+        self.env.flush_all()
+        self.env.cr.execute(
+            "SELECT pos_security_pin_hash FROM res_users WHERE id = %s",
+            [self.manager.id],
+        )
+        stored = self.env.cr.fetchone()[0]
+        self.assertTrue(stored.startswith("$pbkdf2-sha512$"))
+        self.assertNotIn("123456", stored)
+        other_manager = new_test_user(
+            self.env,
+            login="test_pin_other_manager",
+            groups="base.group_user,point_of_sale.group_pos_manager",
+        )
+        self.assertFalse(
+            self.manager.with_user(other_manager).read(["pos_security_pin"])[0][
+                "pos_security_pin"
+            ]
+        )
+        with self.assertRaises(AccessError):
+            self.manager.with_user(other_manager).read(["pos_security_pin_hash"])
+
+    def test_plain_text_hash_refused(self):
+        """A plain text value in the hash column never matches."""
+        self.manager.pos_security_pin_hash = "123456"
+        self.assertFalse(self._verify("123456"))
+
+    def test_change_and_remove_pin(self):
+        self.manager.pos_security_pin = "654321"
+        self.assertFalse(self._verify("123456"))
+        self.assertTrue(self._verify("654321"))
+        self.manager.action_clear_pos_security_pin()
+        self.assertFalse(self.manager.pos_security_pin_set)
+        self.assertFalse(self._verify("654321"))
+
     def test_verify_requires_pos_user(self):
         for login, group in (
             ("test_pin_portal", "base.group_portal"),
