@@ -39,8 +39,9 @@ publicWidget.registry.programmer_une_vacation.include({
             });
             $(".modal_list_expected_attendee_body").empty();
             for (const partner of partners) {
+                // Members choose their name: never insert it as HTML
                 $(".modal_list_expected_attendee_body").append(
-                    `<tr><td>${partner}</td></tr>`
+                    $("<tr/>").append($("<td/>").text(partner))
                 );
             }
             const BS = window.Modal || window.bootstrap?.Modal;
