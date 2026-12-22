@@ -166,3 +166,63 @@ class TestAccountExport(common.TransactionCase):
                     "invoice_ids": [(6, 0, [move2.id])],
                 }
             )
+
+    def _posted_entry(self, company, journal, account, amount):
+        move = self.env["account.move"].create(
+            {
+                "move_type": "entry",
+                "company_id": company.id,
+                "journal_id": journal.id,
+                "date": date.today(),
+                "line_ids": [
+                    Command.create(
+                        {"account_id": account.id, "debit": amount, "credit": 0.0}
+                    ),
+                    Command.create(
+                        {"account_id": account.id, "debit": 0.0, "credit": amount}
+                    ),
+                ],
+            }
+        )
+        move.action_post()
+        return move
+
+    def test_export_only_own_company(self):
+        """SA-39: the entries of the other companies are not exported."""
+        account2 = self.env["account.account"].create(
+            {
+                "name": "Test Revenue 2",
+                "code": "701002",
+                "account_type": "income",
+                "company_ids": [Command.set(self.company2.ids)],
+            }
+        )
+        journal_misc2 = self.env["account.journal"].create(
+            {
+                "name": "Test Misc 2",
+                "code": "TM2",
+                "type": "general",
+                "company_id": self.company2.id,
+            }
+        )
+        journal_misc = self.env["account.journal"].create(
+            {
+                "name": "Test Misc",
+                "code": "TM1",
+                "type": "general",
+                "company_id": self.company.id,
+            }
+        )
+        own_move = self._posted_entry(
+            self.company, journal_misc, self.account_revenue, 10
+        )
+        other_move = self._posted_entry(self.company2, journal_misc2, account2, 20)
+        export = self.env["account.export"].create(
+            {"name": "Test Export", "config_id": self.config.id}
+        )
+        _lines, move_ids = export.get_account_move_line_group_by_journal()
+        self.assertIn(own_move.id, move_ids)
+        self.assertNotIn(other_move.id, move_ids)
+        export.get_account_move_line_data()
+        self.assertTrue(own_move.exported)
+        self.assertFalse(other_move.exported)

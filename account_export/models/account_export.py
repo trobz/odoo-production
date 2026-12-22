@@ -256,9 +256,11 @@ class AccountExport(models.Model):
             """
             WHERE
                 am.state <> %s
+                AND aml.company_id = %s
                 %s %s %s %s %s %s
             """,
             "draft",
+            self.company_id.id,
             SQL("AND am.exported IS NOT TRUE")
             if self.filter_move_lines == "non_exported"
             else SQL(""),
