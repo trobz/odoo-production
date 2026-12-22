@@ -70,6 +70,18 @@ class TestCancelFromMarket(MemberspaceCommon):
             self._cancel_with_mocked_email(self.reg_b)
         self.assertNotEqual(self.reg_b.state, "cancel")
 
+    def test_cannot_cancel_started_shift(self):
+        """SA-38: cancelling a missed shift would avoid the absence penalty."""
+        for hours in (1, 24 * 30):
+            past = fields.Datetime.now() - timedelta(hours=hours)
+            self.shift_a.write(
+                {"date_begin": past, "date_end": past + timedelta(hours=3)}
+            )
+            with self.subTest(hours=hours):
+                result, _msg = self._cancel_with_mocked_email(self.reg_a)
+                self.assertEqual(result, 0)
+                self.assertNotEqual(self.reg_a.state, "cancel")
+
     def test_no_email_sent_when_not_cancelable(self):
         self.reg_a.write({"state": "waiting"})
         MailTemplate = type(self.env["mail.template"])

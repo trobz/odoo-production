@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -8,8 +8,12 @@ class ShiftRegistration(models.Model):
     _inherit = "shift.registration"
 
     def check_shift_regis_cancelable(self):
+        now = fields.Datetime.now()
         for record in self:
             if record.state in ("waiting", "cancel"):
+                return False
+            # Cancelling after the shift started would avoid the absence penalty
+            if record.date_begin <= now:
                 return False
         return True
 
