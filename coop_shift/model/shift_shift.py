@@ -248,7 +248,7 @@ class ShiftShift(models.Model):
     @api.depends("name", "date_begin")
     def _compute_display_name(self):
         for shift in self:
-            shift.display_name = shift.name + (
+            shift.display_name = (shift.name or "") + (
                 shift.begin_date_string and (" " + shift.begin_date_string) or ""
             )
 
