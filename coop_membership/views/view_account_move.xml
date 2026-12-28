@@ -32,7 +32,7 @@
                     type='object'
                     string='Refund Capital Subscription'
                     groups="coop_membership.group_refund_capital_subscription"
-                    invisible="move_type == 'out_refund' or state != 'posted' or not is_capital_fundraising"
+                    invisible="move_type == 'out_refund' or state != 'posted' or not is_capital_fundraising or payment_state == 'not_paid'"
                 />
             </xpath>
         </field>

@@ -3,6 +3,7 @@
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
 
 class AccountMove(models.Model):
@@ -68,4 +69,10 @@ class AccountMove(models.Model):
         return True
 
     def action_reverse_capital_subscription(self):
+        if any(move.payment_state == "not_paid" for move in self):
+            raise UserError(
+                self.env._(
+                    "You cannot refund a capital subscription that has not been paid."
+                )
+            )
         return self.action_reverse()
